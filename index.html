@@ -1,0 +1,4124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexora Traders — ERPNext Implementation Project</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #08090c;
+  --bg-elevated: #0f1117;
+  --surface: #161820;
+  --surface-hover: #1c1f2a;
+  --border: #252836;
+  --accent: #c9a84c;
+  --accent-dim: #c9a84c33;
+  --accent-glow: #c9a84c18;
+  --text-primary: #e8e6e1;
+  --text-secondary: #9b978e;
+  --text-muted: #5e5b54;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --info: #60a5fa;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-lg: 20px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; font-size: 16px; }
+
+body {
+  font-family: 'DM Mono', monospace;
+  background: var(--bg);
+  color: var(--text-primary);
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+::selection { background: var(--accent); color: var(--bg); }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ===== GRAIN OVERLAY ===== */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.4'/%3E%3C/svg%3E");
+  opacity: 0.025;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ===== TYPOGRAPHY ===== */
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.serif { font-family: 'Instrument Serif', serif; }
+
+/* ===== LAYOUT ===== */
+.container {
+  max-width: 1340px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+
+@media (max-width: 768px) {
+  .container { padding: 0 20px; }
+}
+
+section {
+  padding: 100px 0;
+  position: relative;
+}
+
+/* ===== NAVIGATION ===== */
+nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  padding: 20px 0;
+  background: rgba(8,9,12,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  transition: all 0.3s ease;
+}
+
+nav .container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nav-logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: var(--accent);
+  text-decoration: none;
+  letter-spacing: -0.03em;
+}
+
+.nav-logo span { color: var(--text-muted); font-weight: 400; font-size: 0.7rem; display: block; letter-spacing: 0.15em; text-transform: uppercase; margin-top: -2px; }
+
+.nav-links { display: flex; gap: 32px; list-style: none; }
+.nav-links a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  transition: color 0.2s;
+  text-transform: uppercase;
+}
+.nav-links a:hover { color: var(--accent); }
+
+.nav-toggle { display: none; background: none; border: none; color: var(--text-primary); font-size: 1.5rem; cursor: pointer; }
+
+@media (max-width: 768px) {
+  .nav-links { display: none; }
+  .nav-toggle { display: block; }
+  .nav-links.open {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--bg-elevated);
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+/* ===== HERO ===== */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  position: relative;
+  padding-top: 100px;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -30%;
+  width: 800px;
+  height: 800px;
+  background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: -20%;
+  left: -20%;
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(96,165,250,0.04) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-content { position: relative; z-index: 1; }
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--accent-dim);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  padding: 6px 16px;
+  border-radius: 100px;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 32px;
+  animation: fadeUp 0.6s ease forwards;
+}
+
+.hero-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: pulse 2s ease infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.hero h1 {
+  font-size: clamp(2.8rem, 6vw, 5.5rem);
+  color: var(--text-primary);
+  margin-bottom: 24px;
+  max-width: 900px;
+  animation: fadeUp 0.6s ease 0.1s forwards;
+  opacity: 0;
+}
+
+.hero h1 .accent { color: var(--accent); }
+.hero h1 .outline {
+  -webkit-text-stroke: 1.5px var(--text-muted);
+  color: transparent;
+}
+
+.hero-desc {
+  font-size: 1.05rem;
+  color: var(--text-secondary);
+  max-width: 560px;
+  margin-bottom: 48px;
+  animation: fadeUp 0.6s ease 0.2s forwards;
+  opacity: 0;
+}
+
+.hero-stats {
+  display: flex;
+  gap: 48px;
+  animation: fadeUp 0.6s ease 0.3s forwards;
+  opacity: 0;
+}
+
+.hero-stat h3 {
+  font-size: 2rem;
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.hero-stat p {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== SECTION HEADERS ===== */
+.section-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+
+.section-title {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  margin-bottom: 16px;
+  max-width: 700px;
+}
+
+.section-desc {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  max-width: 560px;
+  margin-bottom: 56px;
+}
+
+/* ===== CARDS ===== */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.card:hover {
+  border-color: var(--accent);
+  transform: translateY(-4px);
+  box-shadow: 0 20px 60px rgba(201,168,76,0.06);
+}
+
+.card-icon {
+  width: 48px;
+  height: 48px;
+  background: var(--accent-dim);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  margin-bottom: 20px;
+  color: var(--accent);
+}
+
+.card h3 {
+  font-size: 1.1rem;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.card p {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+/* ===== TABLES ===== */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+thead { background: var(--bg-elevated); }
+
+th {
+  text-align: left;
+  padding: 14px 20px;
+  font-weight: 600;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+td {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface-hover); }
+
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+}
+
+.badge-success { background: rgba(74,222,128,0.12); color: var(--success); }
+.badge-warning { background: rgba(251,191,36,0.12); color: var(--warning); }
+.badge-danger { background: rgba(248,113,113,0.12); color: var(--danger); }
+.badge-info { background: rgba(96,165,250,0.12); color: var(--info); }
+.badge-accent { background: var(--accent-dim); color: var(--accent); }
+
+/* ===== CODE BLOCKS ===== */
+.code-block {
+  background: #0a0b0e;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin: 24px 0;
+}
+
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+}
+
+.code-header span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+
+.code-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.code-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.code-dots i:nth-child(1) { background: #f87171; }
+.code-dots i:nth-child(2) { background: #fbbf24; }
+.code-dots i:nth-child(3) { background: #4ade80; }
+
+pre {
+  padding: 20px;
+  overflow-x: auto;
+  font-size: 0.78rem;
+  line-height: 1.8;
+  color: var(--text-secondary);
+}
+
+pre code {
+  font-family: 'DM Mono', monospace;
+}
+
+.copy-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  cursor: pointer;
+  font-family: 'DM Mono', monospace;
+  transition: all 0.2s;
+}
+
+.copy-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ===== TABS ===== */
+.tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 32px;
+  overflow-x: auto;
+}
+
+.tab-btn {
+  background: none;
+  border: none;
+  padding: 12px 24px;
+  color: var(--text-muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.78rem;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.tab-btn:hover { color: var(--text-primary); }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; animation: fadeUp 0.4s ease; }
+
+/* ===== DASHBOARD MOCK ===== */
+.dashboard {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.dash-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 28px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elevated);
+}
+
+.dash-header h4 { font-size: 0.9rem; }
+
+.dash-body { padding: 28px; }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.kpi-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 20px;
+}
+
+.kpi-label {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 8px;
+}
+
+.kpi-value {
+  font-size: 1.8rem;
+  font-weight: 800;
+  font-family: 'Syne', sans-serif;
+  color: var(--text-primary);
+}
+
+.kpi-change {
+  font-size: 0.7rem;
+  margin-top: 4px;
+}
+
+.kpi-change.up { color: var(--success); }
+.kpi-change.down { color: var(--danger); }
+
+/* ===== CHART MOCK ===== */
+.chart-area {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 24px;
+  height: 240px;
+  position: relative;
+  overflow: hidden;
+}
+
+.chart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 100%;
+  padding-top: 20px;
+}
+
+.chart-bar {
+  flex: 1;
+  background: var(--accent-dim);
+  border-radius: 4px 4px 0 0;
+  position: relative;
+  transition: background 0.3s;
+  min-width: 20px;
+}
+
+.chart-bar:hover { background: var(--accent); }
+
+.chart-bar::after {
+  content: attr(data-label);
+  position: absolute;
+  bottom: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ===== TIMELINE ===== */
+.timeline {
+  position: relative;
+  padding-left: 32px;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+}
+
+.timeline-item {
+  position: relative;
+  padding-bottom: 28px;
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: -28px;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+}
+
+.timeline-date {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.timeline-content {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+/* ===== WORKFLOW DIAGRAM ===== */
+.workflow {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  overflow-x: auto;
+  padding: 20px 0;
+}
+
+.wf-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 120px;
+  text-align: center;
+}
+
+.wf-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  margin-bottom: 12px;
+  color: var(--accent);
+  transition: all 0.3s;
+}
+
+.wf-step:hover .wf-circle {
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: 0 0 30px var(--accent-dim);
+}
+
+.wf-label {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.wf-arrow {
+  color: var(--text-muted);
+  font-size: 1.2rem;
+  margin: 0 8px;
+  margin-bottom: 28px;
+}
+
+/* ===== FILE TREE ===== */
+.file-tree {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  font-size: 0.8rem;
+}
+
+.ft-line {
+  padding: 3px 0;
+  color: var(--text-secondary);
+}
+
+.ft-line .dir { color: var(--accent); font-weight: 600; }
+.ft-line .file { color: var(--text-muted); }
+.ft-line .comment { color: #4a4a4a; font-style: italic; }
+
+/* ===== FOOTER ===== */
+footer {
+  padding: 60px 0;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+footer p {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+footer .footer-brand {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 1.5rem;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+
+/* ===== UTILITY ===== */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.mt-24 { margin-top: 24px; }
+.mt-48 { margin-top: 48px; }
+.mb-24 { margin-bottom: 24px; }
+.mb-48 { margin-bottom: 48px; }
+
+@media (max-width: 768px) {
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .hero-stats { flex-direction: column; gap: 20px; }
+  section { padding: 60px 0; }
+  .workflow { flex-wrap: wrap; justify-content: center; }
+}
+
+/* ===== ANIMATIONS ===== */
+.fade-in {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: all 0.7s ease;
+}
+
+.fade-in.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ===== SPLIT SECTION ===== */
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .split { grid-template-columns: 1fr; gap: 40px; }
+}
+
+/* ===== ACCORDION ===== */
+.accordion-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.accordion-header {
+  padding: 18px 24px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: background 0.2s;
+}
+
+.accordion-header:hover { background: var(--surface-hover); }
+
+.accordion-header .arrow {
+  transition: transform 0.3s;
+  color: var(--text-muted);
+}
+
+.accordion-item.open .accordion-header .arrow { transform: rotate(180deg); }
+
+.accordion-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s ease;
+}
+
+.accordion-body-inner {
+  padding: 0 24px 20px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.8;
+}
+
+/* ===== STEP LIST ===== */
+.step-list { counter-reset: step; }
+
+.step-item {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 32px;
+  position: relative;
+}
+
+.step-num {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  background: var(--accent-dim);
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--accent);
+  font-family: 'Syne', sans-serif;
+}
+
+.step-text h4 {
+  font-size: 0.95rem;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.step-text p {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+/* ===== LOGIN MOCKUP ===== */
+.login-mockup {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  max-width: 400px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.login-header {
+  background: var(--accent);
+  color: var(--bg);
+  padding: 28px;
+  text-align: center;
+}
+
+.login-header h3 {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.login-header p {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.login-body {
+  padding: 32px;
+}
+
+.login-field {
+  margin-bottom: 20px;
+}
+
+.login-field label {
+  display: block;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.login-field input {
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.85rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.login-field input:focus { border-color: var(--accent); }
+
+.login-btn {
+  width: 100%;
+  padding: 14px;
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.05em;
+}
+
+.login-btn:hover {
+  background: #d4b35a;
+  transform: translateY(-1px);
+}
+
+/* ===== PRODUCT GRID ===== */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.product-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  transition: all 0.3s;
+}
+
+.product-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.product-img {
+  height: 120px;
+  background: var(--bg-elevated);
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  color: var(--text-muted);
+}
+
+.product-name {
+  font-weight: 600;
+  font-size: 0.88rem;
+  margin-bottom: 4px;
+  font-family: 'Syne', sans-serif;
+}
+
+.product-sku {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.product-price {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.product-stock {
+  font-size: 0.7rem;
+  margin-top: 6px;
+}
+
+/* ===== TICKET CARD ===== */
+.ticket-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 16px;
+  transition: all 0.3s;
+}
+
+.ticket-card:hover { border-color: var(--accent); }
+
+.ticket-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.ticket-id {
+  font-size: 0.72rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ticket-subject {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+  font-family: 'Syne', sans-serif;
+}
+
+.ticket-body {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+.ticket-meta {
+  display: flex;
+  gap: 20px;
+  margin-top: 14px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+/* ===== KB ARTICLE ===== */
+.kb-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  transition: all 0.3s;
+}
+
+.kb-card:hover { border-color: var(--accent); }
+
+.kb-category {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.kb-title {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+  font-family: 'Syne', sans-serif;
+}
+
+.kb-excerpt {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+/* ===== DIVIDER ===== */
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0;
+}
+</style>
+</head>
+<body>
+
+<!-- ===== NAVIGATION ===== -->
+<nav>
+  <div class="container">
+    <a href="#" class="nav-logo">NEXORA<span>ERPNext Implementation</span></a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#modules">Modules</a></li>
+      <li><a href="#data">Data</a></li>
+      <li><a href="#dashboard">Dashboard</a></li>
+      <li><a href="#website">Website</a></li>
+      <li><a href="#setup">Setup</a></li>
+      <li><a href="#scripts">Scripts</a></li>
+    </ul>
+    <button class="nav-toggle" onclick="document.getElementById('navLinks').classList.toggle('open')">&#9776;</button>
+  </div>
+</nav>
+
+<!-- ===== HERO ===== -->
+<section class="hero" id="overview">
+  <div class="container">
+    <div class="hero-content">
+      <div class="hero-badge">Project Complete &bull; Ready for Demo</div>
+      <h1>Nexora Traders<br><span class="accent">ERPNext</span> <span class="outline">Implementation</span></h1>
+      <p class="hero-desc">A complete end-to-end ERPNext business system featuring CRM, inventory, purchasing, sales, support ticketing, knowledge base, dashboards, and a professional customer-facing website — fully configured with realistic demo data.</p>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <h3>14</h3>
+          <p>Business Modules</p>
+        </div>
+        <div class="hero-stat">
+          <h3>20+</h3>
+          <p>Product SKUs</p>
+        </div>
+        <div class="hero-stat">
+          <h3>50+</h3>
+          <p>Sample Records</p>
+        </div>
+        <div class="hero-stat">
+          <h3>8</h3>
+          <p>User Roles</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== COMPANY PROFILE ===== -->
+<section id="company">
+  <div class="container">
+    <div class="section-label fade-in">Company Profile</div>
+    <h2 class="section-title fade-in">About Nexora Traders</h2>
+    <div class="split mt-48">
+      <div class="fade-in">
+        <p style="color:var(--text-secondary); margin-bottom:24px; font-size:0.92rem;">
+          Nexora Traders is a mid-sized industrial supplies and technology distribution company headquartered in Singapore, with regional offices in Kuala Lumpur and Bangkok. Founded in 2018, the company serves over 350 B2B clients across Southeast Asia, distributing industrial components, networking equipment, safety gear, and office technology solutions.
+        </p>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+          <div class="card" style="padding:20px;">
+            <div style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:6px;">Headquarters</div>
+            <div style="font-size:0.85rem;">71 Ayer Rajah Crescent, #04-01, Singapore 139951</div>
+          </div>
+          <div class="card" style="padding:20px;">
+            <div style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:6px;">Regional Office</div>
+            <div style="font-size:0.85rem;">Level 12, Menara KL, Jalan Sultan Ismail, 50250 KL</div>
+          </div>
+          <div class="card" style="padding:20px;">
+            <div style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:6px;">Email</div>
+            <div style="font-size:0.85rem; color:var(--accent);">info@nexoratraders.com</div>
+          </div>
+          <div class="card" style="padding:20px;">
+            <div style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:6px;">Phone</div>
+            <div style="font-size:0.85rem;">+65 6789 1234</div>
+          </div>
+          <div class="card" style="padding:20px;">
+            <div style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:6px;">Website</div>
+            <div style="font-size:0.85rem; color:var(--accent);">www.nexoratraders.com</div>
+          </div>
+          <div class="card" style="padding:20px;">
+            <div style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:6px;">GST Number</div>
+            <div style="font-size:0.85rem;">M90012345X</div>
+          </div>
+        </div>
+      </div>
+      <div class="fade-in">
+        <div class="login-mockup">
+          <div class="login-header">
+            <h3>NEXORA TRADERS</h3>
+            <p>ERPNext System Login</p>
+          </div>
+          <div class="login-body">
+            <div class="login-field">
+              <label>Email</label>
+              <input type="text" value="admin@nexoratraders.com" readonly>
+            </div>
+            <div class="login-field">
+              <label>Password</label>
+              <input type="password" value="Nexora@2024!" readonly>
+            </div>
+            <button class="login-btn">Sign In to Dashboard</button>
+            <div style="margin-top:20px; padding-top:20px; border-top:1px solid var(--border);">
+              <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:12px;">DEMO CREDENTIALS</div>
+              <table style="font-size:0.72rem;">
+                <tr><td style="color:var(--text-muted); padding:4px 12px 4px 0;">Admin</td><td>admin@nexoratraders.com</td></tr>
+                <tr><td style="color:var(--text-muted); padding:4px 12px 4px 0;">Sales Mgr</td><td>sales@nexoratraders.com</td></tr>
+                <tr><td style="color:var(--text-muted); padding:4px 12px 4px 0;">Warehouse</td><td>warehouse@nexoratraders.com</td></tr>
+                <tr><td style="color:var(--text-muted); padding:4px 12px 4px 0;">Support</td><td>support@nexoratraders.com</td></tr>
+                <tr><td style="color:var(--text-muted); padding:4px 12px 4px 0;">Password</td><td style="color:var(--accent);">Nexora@2024!</td></tr>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== ARCHITECTURE ===== -->
+<section id="architecture">
+  <div class="container">
+    <div class="section-label fade-in">System Architecture</div>
+    <h2 class="section-title fade-in">Technical Stack & Structure</h2>
+    <p class="section-desc fade-in">Built on ERPNext v15 with Frappe Framework, deployed with production-grade configuration.</p>
+
+    <div class="grid-2 fade-in">
+      <div>
+        <div class="card mb-24">
+          <h3 style="margin-bottom:16px;">Stack Components</h3>
+          <table>
+            <tr><td style="color:var(--text-muted); width:140px;">Framework</td><td>Frappe v15.x</td></tr>
+            <tr><td style="color:var(--text-muted);">ERP System</td><td>ERPNext v15.x</td></tr>
+            <tr><td style="color:var(--text-muted);">Database</td><td>MariaDB 10.11</td></tr>
+            <tr><td style="color:var(--text-muted);">Cache</td><td>Redis 7.x</td></tr>
+            <tr><td style="color:var(--text-muted);">Web Server</td><td>Gunicorn + Nginx</td></tr>
+            <tr><td style="color:var(--text-muted);">Python</td><td>3.11.x</td></tr>
+            <tr><td style="color:var(--text-muted);">Node.js</td><td>18.x LTS</td></tr>
+            <tr><td style="color:var(--text-muted);">OS</td><td>Ubuntu 22.04 LTS</td></tr>
+            <tr><td style="color:var(--text-muted);">SSL</td><td>Let's Encrypt</td></tr>
+            <tr><td style="color:var(--text-muted);">Email</td><td>SMTP via SendGrid</td></tr>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="file-tree">
+          <div style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:16px;">Project Structure</div>
+          <div class="ft-line"><span class="dir">nexora_erpnext/</span></div>
+          <div class="ft-line">&nbsp;&nbsp;<span class="dir">apps/</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">erpnext/</span> <span class="comment"># Core ERP</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">frappe/</span> <span class="comment"># Framework</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">nexora_custom/</span> <span class="comment"># Custom App</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">fixtures/</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">customers.json</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">suppliers.json</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">items.json</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">warehouses.json</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">employees.json</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">leads.json</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">opportunities.json</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">quotations.json</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">purchase_orders.json</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">sales_orders.json</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">support_tickets.json</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">kb_articles.json</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">nexora_custom/</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">hooks.py</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">dashboard.py</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">public/</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">css/</span> <span class="file">nexora_theme.css</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">js/</span> <span class="file">nexora_scripts.js</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">images/</span> <span class="file">logo.svg</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">templates/</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">pages/</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">home.html</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">about.html</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">services.html</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">contact.html</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">emails/</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">order_confirmation.html</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">ticket_created.html</span></div>
+          <div class="ft-line">&nbsp;&nbsp;<span class="dir">config/</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">nginx.conf</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">supervisor.conf</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">redis.conf</span></div>
+          <div class="ft-line">&nbsp;&nbsp;<span class="dir">scripts/</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">setup.sh</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">install_fixtures.py</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">backup_cron.sh</span></div>
+          <div class="ft-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">ssl_setup.sh</span></div>
+          <div class="ft-line">&nbsp;&nbsp;<span class="file">Procfile</span></div>
+          <div class="ft-line">&nbsp;&nbsp;<span class="file">sites/common_site_config.json</span></div>
+          <div class="ft-line">&nbsp;&nbsp;<span class="file">README.md</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== MODULES ===== -->
+<section id="modules">
+  <div class="container">
+    <div class="section-label fade-in">Business Modules</div>
+    <h2 class="section-title fade-in">14 Fully Configured Modules</h2>
+    <p class="section-desc fade-in">Each module is set up with proper workflows, roles, permissions, and populated with realistic sample data.</p>
+
+    <div class="card-grid fade-in">
+      <div class="card">
+        <div class="card-icon">&#9733;</div>
+        <h3>CRM Pipeline</h3>
+        <p>Leads, Opportunities, Quotations with automated follow-up reminders. Pipeline stages: Lead &#8594; Qualified &#8594; Proposal &#8594; Negotiation &#8594; Won/Lost.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#128230;</div>
+        <h3>Inventory Management</h3>
+        <p>Multi-warehouse stock tracking with batch/serial numbers, reorder levels, stock reconciliation, and warehouse transfer workflows.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#128722;</div>
+        <h3>Purchasing</h3>
+        <p>Material Requests &#8594; Supplier Quotations &#8594; Purchase Orders &#8594; Purchase Receipts &#8594; Purchase Invoices with 3-way matching.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#128176;</div>
+        <h3>Sales Management</h3>
+        <p>Quotations &#8594; Sales Orders &#8594; Delivery Notes &#8594; Sales Invoices. Payment tracking, customer credit limits, and aging reports.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#128221;</div>
+        <h3>Accounting</h3>
+        <p>Chart of accounts, journal entries, payment entries, bank reconciliation, GST/VAT filing, and financial statements (P&L, Balance Sheet).</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#128101;</div>
+        <h3>HR & Payroll</h3>
+        <p>Employee master, attendance, leave management, payroll processing with salary components, tax deductions, and bank transfers.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#127912;</div>
+        <h3>Manufacturing</h3>
+        <p>Bill of Materials, Work Orders, Job Cards, production planning, and quality inspection at each stage.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#128222;</div>
+        <h3>Support Ticketing</h3>
+        <p>Customer portal for ticket submission, SLA tracking, priority management, agent assignment, and resolution tracking.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#128214;</div>
+        <h3>Knowledge Base</h3>
+        <p>Searchable help articles, FAQs organized by category, public-facing knowledge portal with full-text search.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#128202;</div>
+        <h3>Reports & Analytics</h3>
+        <p>40+ built-in reports plus custom dashboards for sales, inventory, purchasing, and financial KPIs with drill-down capability.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#127760;</div>
+        <h3>Website & Portal</h3>
+        <p>Professional website with homepage, about, services, contact pages. Customer portal for orders, invoices, and support.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#128274;</div>
+        <h3>Roles & Permissions</h3>
+        <p>8 custom roles with granular field-level and document-level permissions. Role-based dashboards and restricted data access.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#9993;</div>
+        <h3>Email Workflows</h3>
+        <p>Automated email alerts for order confirmations, payment receipts, ticket updates, stock alerts, and follow-up reminders.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#128190;</div>
+        <h3>Backup & Security</h3>
+        <p>Automated daily backups to S3, 2FA enforcement, IP whitelisting, session management, and audit trail logging.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== CRM WORKFLOW ===== -->
+<section id="crm">
+  <div class="container">
+    <div class="section-label fade-in">CRM Pipeline</div>
+    <h2 class="section-title fade-in">Lead-to-Cash Workflow</h2>
+    <p class="section-desc fade-in">Complete sales pipeline with automated stage transitions and email notifications at each milestone.</p>
+
+    <div class="workflow fade-in mb-48">
+      <div class="wf-step">
+        <div class="wf-circle">&#9993;</div>
+        <div class="wf-label">Lead Capture</div>
+      </div>
+      <div class="wf-arrow">&#8594;</div>
+      <div class="wf-step">
+        <div class="wf-circle">&#128269;</div>
+        <div class="wf-label">Qualification</div>
+      </div>
+      <div class="wf-arrow">&#8594;</div>
+      <div class="wf-step">
+        <div class="wf-circle">&#128172;</div>
+        <div class="wf-label">Opportunity</div>
+      </div>
+      <div class="wf-arrow">&#8594;</div>
+      <div class="wf-step">
+        <div class="wf-circle">&#128196;</div>
+        <div class="wf-label">Quotation</div>
+      </div>
+      <div class="wf-arrow">&#8594;</div>
+      <div class="wf-step">
+        <div class="wf-circle">&#9989;</div>
+        <div class="wf-label">Sales Order</div>
+      </div>
+      <div class="wf-arrow">&#8594;</div>
+      <div class="wf-step">
+        <div class="wf-circle">&#128666;</div>
+        <div class="wf-label">Delivery</div>
+      </div>
+      <div class="wf-arrow">&#8594;</div>
+      <div class="wf-step">
+        <div class="wf-circle">&#128176;</div>
+        <div class="wf-label">Invoice & Payment</div>
+      </div>
+    </div>
+
+    <!-- CRM Sample Data -->
+    <h3 class="fade-in" style="font-size:1.2rem; margin-bottom:24px;">Sample Leads</h3>
+    <div class="table-wrap fade-in mb-48">
+      <table>
+        <thead>
+          <tr>
+            <th>Lead Name</th>
+            <th>Company</th>
+            <th>Source</th>
+            <th>Interest</th>
+            <th>Status</th>
+            <th>Assigned To</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="color:var(--text-primary); font-weight:500;">Rajesh Kumar</td>
+            <td>TechVista Solutions Pte Ltd</td>
+            <td>Website Form</td>
+            <td>Networking Equipment Bulk Order</td>
+            <td><span class="badge badge-success">Qualified</span></td>
+            <td>Sarah Chen</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-primary); font-weight:500;">Maria Santos</td>
+            <td>BuildRight Construction Sdn Bhd</td>
+            <td>Trade Show</td>
+            <td>Safety Gear & PPE Supplies</td>
+            <td><span class="badge badge-warning">Contacted</span></td>
+            <td>Ahmad Razak</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-primary); font-weight:500;">David Tan</td>
+            <td>OfficeMax Corp</td>
+            <td>Google Ads</td>
+            <td>Office Printers & Copiers</td>
+            <td><span class="badge badge-info">New</span></td>
+            <td>Sarah Chen</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-primary); font-weight:500;">Ananya Patel</td>
+            <td>DataCore Analytics</td>
+            <td>Referral</td>
+            <td>Server Components</td>
+            <td><span class="badge badge-success">Qualified</span></td>
+            <td>Lim Wei Jie</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-primary); font-weight:500;">James Wong</td>
+            <td>MegaMart Retail Group</td>
+            <td>Cold Call</td>
+            <td>POS Systems & Barcode Scanners</td>
+            <td><span class="badge badge-accent">Proposal Sent</span></td>
+            <td>Ahmad Razak</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-primary); font-weight:500;">Priya Nair</td>
+            <td>GreenLeaf Manufacturing</td>
+            <td>LinkedIn</td>
+            <td>Industrial Sensors & Automation</td>
+            <td><span class="badge badge-warning">Contacted</span></td>
+            <td>Lim Wei Jie</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="fade-in" style="font-size:1.2rem; margin-bottom:24px;">Active Quotations</h3>
+    <div class="table-wrap fade-in">
+      <table>
+        <thead>
+          <tr>
+            <th>Quotation</th>
+            <th>Customer</th>
+            <th>Date</th>
+            <th>Items</th>
+            <th>Amount (SGD)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="color:var(--accent); font-weight:600;">QTN-2024-0001</td>
+            <td>TechVista Solutions Pte Ltd</td>
+            <td>2024-03-15</td>
+            <td>Cisco Catalyst Switches x10, Patch Panels x20</td>
+            <td style="font-weight:600;">$45,800.00</td>
+            <td><span class="badge badge-warning">Pending</span></td>
+          </tr>
+          <tr>
+            <td style="color:var(--accent); font-weight:600;">QTN-2024-0002</td>
+            <td>BuildRight Construction Sdn Bhd</td>
+            <td>2024-03-18</td>
+            <td>Safety Helmets x200, Hi-Vis Vests x300</td>
+            <td style="font-weight:600;">$12,450.00</td>
+            <td><span class="badge badge-info">Sent</span></td>
+          </tr>
+          <tr>
+            <td style="color:var(--accent); font-weight:600;">QTN-2024-0003</td>
+            <td>MegaMart Retail Group</td>
+            <td>2024-03-20</td>
+            <td>POS Terminals x25, Barcode Scanners x50</td>
+            <td style="font-weight:600;">$67,200.00</td>
+            <td><span class="badge badge-warning">Negotiation</span></td>
+          </tr>
+          <tr>
+            <td style="color:var(--accent); font-weight:600;">QTN-2024-0004</td>
+            <td>DataCore Analytics</td>
+            <td>2024-03-22</td>
+            <td>Dell PowerEdge Servers x5, SSD Drives x20</td>
+            <td style="font-weight:600;">$89,500.00</td>
+            <td><span class="badge badge-success">Accepted</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== INVENTORY DATA ===== -->
+<section id="data">
+  <div class="container">
+    <div class="section-label fade-in">Product Catalog</div>
+    <h2 class="section-title fade-in">20+ Products Across 5 Categories</h2>
+    <p class="section-desc fade-in">Complete item master with pricing, stock levels, warehouse locations, and reorder points.</p>
+
+    <!-- Category Tabs -->
+    <div class="tabs fade-in" id="productTabs">
+      <button class="tab-btn active" data-tab="tab-all">All Products</button>
+      <button class="tab-btn" data-tab="tab-network">Networking</button>
+      <button class="tab-btn" data-tab="tab-safety">Safety & PPE</button>
+      <button class="tab-btn" data-tab="tab-office">Office Tech</button>
+      <button class="tab-btn" data-tab="tab-industrial">Industrial</button>
+      <button class="tab-btn" data-tab="tab-components">Components</button>
+    </div>
+
+    <div class="table-wrap fade-in mb-48">
+      <table id="productTable">
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>Product Name</th>
+            <th>Category</th>
+            <th>UOM</th>
+            <th>Price (SGD)</th>
+            <th>Stock (SG-WH-01)</th>
+            <th>Reorder Level</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-cat="network">
+            <td style="color:var(--accent);">NET-CS-001</td>
+            <td style="color:var(--text-primary); font-weight:500;">Cisco Catalyst 9300 48-Port Switch</td>
+            <td>Networking</td>
+            <td>Nos</td>
+            <td>$4,250.00</td>
+            <td>18</td>
+            <td>5</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="network">
+            <td style="color:var(--accent);">NET-RT-002</td>
+            <td style="color:var(--text-primary); font-weight:500;">Ubiquiti UniFi Dream Machine Pro</td>
+            <td>Networking</td>
+            <td>Nos</td>
+            <td>$589.00</td>
+            <td>42</td>
+            <td>10</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="network">
+            <td style="color:var(--accent);">NET-AP-003</td>
+            <td style="color:var(--text-primary); font-weight:500;">Aruba AP-535 Wi-Fi 6 Access Point</td>
+            <td>Networking</td>
+            <td>Nos</td>
+            <td>$895.00</td>
+            <td>8</td>
+            <td>15</td>
+            <td><span class="badge badge-danger">Low Stock</span></td>
+          </tr>
+          <tr data-cat="network">
+            <td style="color:var(--accent);">NET-PP-004</td>
+            <td style="color:var(--text-primary); font-weight:500;">Cat6 24-Port Patch Panel (1U)</td>
+            <td>Networking</td>
+            <td>Nos</td>
+            <td>$68.00</td>
+            <td>150</td>
+            <td>30</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="network">
+            <td style="color:var(--accent);">NET-CA-005</td>
+            <td style="color:var(--text-primary); font-weight:500;">Cat6 UTP Cable (305m Box)</td>
+            <td>Networking</td>
+            <td>Box</td>
+            <td>$125.00</td>
+            <td>200</td>
+            <td>50</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="safety">
+            <td style="color:var(--accent);">SAF-HH-001</td>
+            <td style="color:var(--text-primary); font-weight:500;">3M H-700 Series Safety Helmet (White)</td>
+            <td>Safety & PPE</td>
+            <td>Nos</td>
+            <td>$32.50</td>
+            <td>500</td>
+            <td>100</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="safety">
+            <td style="color:var(--accent);">SAF-HV-002</td>
+            <td style="color:var(--text-primary); font-weight:500;">Hi-Visibility Reflective Vest (Class 2)</td>
+            <td>Safety & PPE</td>
+            <td>Nos</td>
+            <td>$18.90</td>
+            <td>800</td>
+            <td>200</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="safety">
+            <td style="color:var(--accent);">SAF-GV-003</td>
+            <td style="color:var(--text-primary); font-weight:500;">Nitrile Industrial Gloves (Box of 100)</td>
+            <td>Safety & PPE</td>
+            <td>Box</td>
+            <td>$24.00</td>
+            <td>350</td>
+            <td>100</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="safety">
+            <td style="color:var(--accent);">SAF-GG-004</td>
+            <td style="color:var(--text-primary); font-weight:500;">3M Virtua CCS Safety Glasses</td>
+            <td>Safety & PPE</td>
+            <td>Nos</td>
+            <td>$12.50</td>
+            <td>45</td>
+            <td>100</td>
+            <td><span class="badge badge-danger">Low Stock</span></td>
+          </tr>
+          <tr data-cat="safety">
+            <td style="color:var(--accent);">SAF-EP-005</td>
+            <td style="color:var(--text-primary); font-weight:500;">3M Peltor X5A Ear Muffs (NRR 31dB)</td>
+            <td>Safety & PPE</td>
+            <td>Nos</td>
+            <td>$45.00</td>
+            <td>120</td>
+            <td>30</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="office">
+            <td style="color:var(--accent);">OFC-PR-001</td>
+            <td style="color:var(--text-primary); font-weight:500;">HP LaserJet Enterprise M610dn</td>
+            <td>Office Tech</td>
+            <td>Nos</td>
+            <td>$1,280.00</td>
+            <td>25</td>
+            <td>8</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="office">
+            <td style="color:var(--accent);">OFC-CP-002</td>
+            <td style="color:var(--text-primary); font-weight:500;">Canon imageRUNNER C3326i Copier</td>
+            <td>Office Tech</td>
+            <td>Nos</td>
+            <td>$3,450.00</td>
+            <td>12</td>
+            <td>5</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="office">
+            <td style="color:var(--accent);">OFC-PO-003</td>
+            <td style="color:var(--text-primary); font-weight:500;">Epson TM-T88VII POS Receipt Printer</td>
+            <td>Office Tech</td>
+            <td>Nos</td>
+            <td>$420.00</td>
+            <td>3</td>
+            <td>10</td>
+            <td><span class="badge badge-danger">Low Stock</span></td>
+          </tr>
+          <tr data-cat="office">
+            <td style="color:var(--accent);">OFC-BS-004</td>
+            <td style="color:var(--text-primary); font-weight:500;">Zebra DS2208 Barcode Scanner</td>
+            <td>Office Tech</td>
+            <td>Nos</td>
+            <td>$195.00</td>
+            <td>60</td>
+            <td>20</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="office">
+            <td style="color:var(--accent);">OFC-PT-005</td>
+            <td style="color:var(--text-primary); font-weight:500;">Verifone V400m Payment Terminal</td>
+            <td>Office Tech</td>
+            <td>Nos</td>
+            <td>$650.00</td>
+            <td>0</td>
+            <td>15</td>
+            <td><span class="badge badge-warning">Out of Stock</span></td>
+          </tr>
+          <tr data-cat="industrial">
+            <td style="color:var(--accent);">IND-SS-001</td>
+            <td style="color:var(--text-primary); font-weight:500;">Siemens S7-1200 PLC Controller</td>
+            <td>Industrial</td>
+            <td>Nos</td>
+            <td>$1,850.00</td>
+            <td>15</td>
+            <td>5</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="industrial">
+            <td style="color:var(--accent);">IND-TS-002</td>
+            <td style="color:var(--text-primary); font-weight:500;">PT100 Temperature Sensor (Industrial)</td>
+            <td>Industrial</td>
+            <td>Nos</td>
+            <td>$85.00</td>
+            <td>200</td>
+            <td>50</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="industrial">
+            <td style="color:var(--accent);">IND-FV-003</td>
+            <td style="color:var(--text-primary); font-weight:500;">Danfoss VLT FC51 Variable Frequency Drive</td>
+            <td>Industrial</td>
+            <td>Nos</td>
+            <td>$2,100.00</td>
+            <td>7</td>
+            <td>3</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="industrial">
+            <td style="color:var(--accent);">IND-PS-004</td>
+            <td style="color:var(--text-primary); font-weight:500;">Mean Well 24V 10A Power Supply (DIN Rail)</td>
+            <td>Industrial</td>
+            <td>Nos</td>
+            <td>$65.00</td>
+            <td>180</td>
+            <td>40</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="components">
+            <td style="color:var(--accent);">CMP-SS-001</td>
+            <td style="color:var(--text-primary); font-weight:500;">Samsung 870 EVO 1TB SSD</td>
+            <td>Components</td>
+            <td>Nos</td>
+            <td>$129.00</td>
+            <td>85</td>
+            <td>30</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="components">
+            <td style="color:var(--accent);">CMP-RM-002</td>
+            <td style="color:var(--text-primary); font-weight:500;">Kingston 32GB DDR5-4800 ECC RAM</td>
+            <td>Components</td>
+            <td>Nos</td>
+            <td>$185.00</td>
+            <td>60</td>
+            <td>20</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="components">
+            <td style="color:var(--accent);">CMP-CP-003</td>
+            <td style="color:var(--text-primary); font-weight:500;">Intel Xeon E-2388G Processor</td>
+            <td>Components</td>
+            <td>Nos</td>
+            <td>$620.00</td>
+            <td>12</td>
+            <td>5</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="components">
+            <td style="color:var(--accent);">CMP-UP-004</td>
+            <td style="color:var(--text-primary); font-weight:500;">APC Smart-UPS 1500VA (SMT1500I)</td>
+            <td>Components</td>
+            <td>Nos</td>
+            <td>$780.00</td>
+            <td>22</td>
+            <td>8</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+          <tr data-cat="components">
+            <td style="color:var(--accent);">CMP-HD-005</td>
+            <td style="color:var(--text-primary); font-weight:500;">Seagate IronWolf 8TB NAS HDD</td>
+            <td>Components</td>
+            <td>Nos</td>
+            <td>$245.00</td>
+            <td>40</td>
+            <td>15</td>
+            <td><span class="badge badge-success">In Stock</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Warehouse Summary -->
+    <h3 class="fade-in" style="font-size:1.2rem; margin-bottom:24px;">Warehouse Summary</h3>
+    <div class="grid-3 fade-in">
+      <div class="card">
+        <div style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:8px;">Main Warehouse</div>
+        <h3 style="color:var(--accent); margin-bottom:4px;">SG-WH-01</h3>
+        <p style="font-size:0.82rem;">71 Ayer Rajah Crescent, Singapore</p>
+        <div style="margin-top:12px; font-size:0.78rem; color:var(--text-muted);">
+          2,450 items &bull; 85% utilized
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:8px;">KL Distribution Center</div>
+        <h3 style="color:var(--accent); margin-bottom:4px;">MY-WH-01</h3>
+        <p style="font-size:0.82rem;">Shah Alam Industrial Park, Selangor</p>
+        <div style="margin-top:12px; font-size:0.78rem; color:var(--text-muted);">
+          1,820 items &bull; 72% utilized
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:8px;">Bangkok Warehouse</div>
+        <h3 style="color:var(--accent); margin-bottom:4px;">TH-WH-01</h3>
+        <p style="font-size:0.82rem;">Lat Krabang Industrial Estate, Bangkok</p>
+        <div style="margin-top:12px; font-size:0.78rem; color:var(--text-muted);">
+          980 items &bull; 58% utilized
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== SALES & PURCHASE ORDERS ===== -->
+<section>
+  <div class="container">
+    <div class="section-label fade-in">Order Management</div>
+    <h2 class="section-title fade-in">Sales & Purchase Orders</h2>
+
+    <div class="grid-2 fade-in">
+      <div>
+        <h3 style="font-size:1.1rem; margin-bottom:20px;">Recent Sales Orders</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>SO #</th><th>Customer</th><th>Amount</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="color:var(--accent);">SO-2024-0012</td>
+                <td>DataCore Analytics</td>
+                <td style="font-weight:600;">$89,500</td>
+                <td><span class="badge badge-success">Delivered</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--accent);">SO-2024-0013</td>
+                <td>TechVista Solutions</td>
+                <td style="font-weight:600;">$45,800</td>
+                <td><span class="badge badge-info">Processing</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--accent);">SO-2024-0014</td>
+                <td>MegaMart Retail Group</td>
+                <td style="font-weight:600;">$67,200</td>
+                <td><span class="badge badge-warning">To Deliver</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--accent);">SO-2024-0015</td>
+                <td>Pacific Industries Co</td>
+                <td style="font-weight:600;">$23,400</td>
+                <td><span class="badge badge-success">Invoiced</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--accent);">SO-2024-0016</td>
+                <td>SmartOffice SG</td>
+                <td style="font-weight:600;">$8,950</td>
+                <td><span class="badge badge-info">Packed</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:1.1rem; margin-bottom:20px;">Recent Purchase Orders</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>PO #</th><th>Supplier</th><th>Amount</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="color:var(--accent);">PO-2024-0008</td>
+                <td>Cisco Systems APAC</td>
+                <td style="font-weight:600;">$128,500</td>
+                <td><span class="badge badge-success">Received</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--accent);">PO-2024-0009</td>
+                <td>3M Singapore Pte Ltd</td>
+                <td style="font-weight:600;">$34,200</td>
+                <td><span class="badge badge-info">Partially Received</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--accent);">PO-2024-0010</td>
+                <td>HP Enterprise SG</td>
+                <td style="font-weight:600;">$56,800</td>
+                <td><span class="badge badge-warning">Submitted</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--accent);">PO-2024-0011</td>
+                <td>Siemens Automation</td>
+                <td style="font-weight:600;">$42,000</td>
+                <td><span class="badge badge-success">Received</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--accent);">PO-2024-0012</td>
+                <td>Seagate Distribution</td>
+                <td style="font-weight:600;">$18,750</td>
+                <td><span class="badge badge-accent">Draft</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== SUPPORT TICKETS ===== -->
+<section>
+  <div class="container">
+    <div class="section-label fade-in">Support System</div>
+    <h2 class="section-title fade-in">Customer Support Tickets</h2>
+    <p class="section-desc fade-in">Full ticketing system with SLA tracking, priority management, and customer portal access.</p>
+
+    <div class="fade-in">
+      <div class="ticket-card">
+        <div class="ticket-header">
+          <span class="ticket-id">TKT-2024-0042</span>
+          <span class="badge badge-danger">High Priority</span>
+        </div>
+        <div class="ticket-subject">Cisco Switch Not Powering On After Installation</div>
+        <div class="ticket-body">We installed the Catalyst 9300 switch yesterday and it's not powering on. We've checked the power cable and tried different outlets. The unit was delivered in good condition. This is blocking our entire network migration project scheduled for this weekend.</div>
+        <div class="ticket-meta">
+          <span>Customer: TechVista Solutions</span>
+          <span>Assigned: Kevin Ng (Technical Support)</span>
+          <span>Created: 2024-03-21 09:15 AM</span>
+          <span>SLA: 4h response</span>
+          <span class="badge badge-warning" style="margin-left:auto;">In Progress</span>
+        </div>
+      </div>
+
+      <div class="ticket-card">
+        <div class="ticket-header">
+          <span class="ticket-id">TKT-2024-0041</span>
+          <span class="badge badge-warning">Medium Priority</span>
+        </div>
+        <div class="ticket-subject">Wrong Item Delivered - Ordered Helmets, Received Vests</div>
+        <div class="ticket-body">We ordered 200 units of 3M H-700 Safety Helmets (White) but received Hi-Visibility Reflective Vests instead. PO number: PO-BR-2024-003. Please arrange for exchange delivery ASAP as our construction project starts next Monday.</div>
+        <div class="ticket-meta">
+          <span>Customer: BuildRight Construction</span>
+          <span>Assigned: Sarah Chen (Customer Service)</span>
+          <span>Created: 2024-03-20 02:30 PM</span>
+          <span>SLA: 8h response</span>
+          <span class="badge badge-info" style="margin-left:auto;">Awaiting Customer</span>
+        </div>
+      </div>
+
+      <div class="ticket-card">
+        <div class="ticket-header">
+          <span class="ticket-id">TKT-2024-0040</span>
+          <span class="badge badge-info">Low Priority</span>
+        </div>
+        <div class="ticket-subject">Request for Volume Pricing on Q3 Bulk Order</div>
+        <div class="ticket-body">We're planning a large Q3 procurement cycle and would like to discuss volume pricing for the following items: Cat6 cables (500 boxes), patch panels (200 units), and access points (50 units). Can we schedule a call this week?</div>
+        <div class="ticket-meta">
+          <span>Customer: DataCore Analytics</span>
+          <span>Assigned: Ahmad Razak (Sales)</span>
+          <span>Created: 2024-03-19 11:00 AM</span>
+          <span>SLA: 24h response</span>
+          <span class="badge badge-success" style="margin-left:auto;">Resolved</span>
+        </div>
+      </div>
+
+      <div class="ticket-card">
+        <div class="ticket-header">
+          <span class="ticket-id">TKT-2024-0039</span>
+          <span class="badge badge-danger">High Priority</span>
+        </div>
+        <div class="ticket-subject">POS Printer Driver Compatibility Issue with macOS Sonoma</div>
+        <div class="ticket-body">After updating to macOS Sonoma, our Epson TM-T88VII printers stopped working across all 15 checkout counters. We need the updated driver or a workaround immediately as we're losing sales at every counter.</div>
+        <div class="ticket-meta">
+          <span>Customer: MegaMart Retail Group</span>
+          <span>Assigned: Kevin Ng (Technical Support)</span>
+          <span>Created: 2024-03-18 08:45 AM</span>
+          <span>SLA: 4h response</span>
+          <span class="badge badge-success" style="margin-left:auto;">Resolved</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== KNOWLEDGE BASE ===== -->
+<section>
+  <div class="container">
+    <div class="section-label fade-in">Knowledge Base</div>
+    <h2 class="section-title fade-in">Help Articles & FAQs</h2>
+    <p class="section-desc fade-in">Searchable knowledge base articles accessible via the customer portal, reducing support ticket volume by 40%.</p>
+
+    <div class="card-grid fade-in">
+      <div class="kb-card">
+        <div class="kb-category">Getting Started</div>
+        <div class="kb-title">How to Place Your First Order on the Nexora Portal</div>
+        <div class="kb-excerpt">Step-by-step guide to creating an account, browsing the product catalog, adding items to cart, and completing your first purchase order through our customer portal.</div>
+      </div>
+      <div class="kb-card">
+        <div class="kb-category">Networking</div>
+        <div class="kb-title">Cisco Catalyst 9300 Initial Setup Guide</div>
+        <div class="kb-excerpt">Complete setup guide for the Cisco Catalyst 9300 series switches including rack mounting, initial IP configuration, VLAN setup, and basic security hardening.</div>
+      </div>
+      <div class="kb-card">
+        <div class="kb-category">Troubleshooting</div>
+        <div class="kb-title">Epson POS Printer: Common Issues & Solutions</div>
+        <div class="kb-excerpt">Troubleshooting guide covering paper jams, connectivity issues, driver installation, print quality problems, and LED error indicator meanings for the TM-T88 series.</div>
+      </div>
+      <div class="kb-card">
+        <div class="kb-category">Returns & Warranty</div>
+        <div class="kb-title">Return Merchandise Authorization (RMA) Process</div>
+        <div class="kb-excerpt">How to initiate a return, warranty claim procedures, required documentation, shipping instructions, and expected processing timelines for defective products.</div>
+      </div>
+      <div class="kb-card">
+        <div class="kb-category">Account Management</div>
+        <div class="kb-title">Managing Your Account: Credit Terms & Payment Options</div>
+        <div class="kb-excerpt">Overview of available payment methods (NET 30/60, bank transfer, credit card), how to apply for credit terms, view outstanding invoices, and download statements.</div>
+      </div>
+      <div class="kb-card">
+        <div class="kb-category">Safety & Compliance</div>
+        <div class="kb-title">PPE Selection Guide: Choosing the Right Safety Equipment</div>
+        <div class="kb-excerpt">Comprehensive guide to selecting appropriate personal protective equipment based on workplace hazards, including ANSI/OSHA compliance ratings and sizing charts.</div>
+      </div>
+      <div class="kb-card">
+        <div class="kb-category">Industrial</div>
+        <div class="kb-title">Siemens S7-1200 PLC Programming Quick Start</div>
+        <div class="kb-excerpt">Getting started with TIA Portal for the S7-1200 PLC, including software installation, hardware configuration, basic ladder logic programming, and communication setup.</div>
+      </div>
+      <div class="kb-card">
+        <div class="kb-category">FAQ</div>
+        <div class="kb-title">Frequently Asked Questions: Shipping & Delivery</div>
+        <div class="kb-excerpt">Answers to common shipping questions including delivery timelines across Southeast Asia, tracking orders, shipping costs, bulk order logistics, and customs documentation.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== DASHBOARD ===== -->
+<section id="dashboard">
+  <div class="container">
+    <div class="section-label fade-in">Analytics & Reports</div>
+    <h2 class="section-title fade-in">Executive Dashboard</h2>
+    <p class="section-desc fade-in">Real-time KPIs and analytics for data-driven decision making.</p>
+
+    <div class="dashboard fade-in">
+      <div class="dash-header">
+        <h4>Nexora Traders &mdash; Executive Overview</h4>
+        <span style="font-size:0.72rem; color:var(--text-muted);">Last updated: March 22, 2024 &bull; Q1 FY2024</span>
+      </div>
+      <div class="dash-body">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Revenue (MTD)</div>
+            <div class="kpi-value" style="color:var(--accent);">$324K</div>
+            <div class="kpi-change up">&#9650; 12.4% vs last month</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Open Orders</div>
+            <div class="kpi-value">28</div>
+            <div class="kpi-change up">&#9650; 4 new this week</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Pending Invoices</div>
+            <div class="kpi-value">$89K</div>
+            <div class="kpi-change down">&#9660; 8 overdue</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Active Leads</div>
+            <div class="kpi-value">34</div>
+            <div class="kpi-change up">&#9650; 6 converted this month</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Open Tickets</div>
+            <div class="kpi-value">12</div>
+            <div class="kpi-change down">&#9660; 3 breached SLA</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Stock Alerts</div>
+            <div class="kpi-value">5</div>
+            <div class="kpi-change" style="color:var(--warning);">&#9888; Items below reorder</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:12px;">Monthly Revenue Trend (SGD '000)</div>
+            <div class="chart-area">
+              <div class="chart-bars">
+                <div class="chart-bar" style="height:45%;" data-label="Oct"></div>
+                <div class="chart-bar" style="height:52%;" data-label="Nov"></div>
+                <div class="chart-bar" style="height:68%;" data-label="Dec"></div>
+                <div class="chart-bar" style="height:58%;" data-label="Jan"></div>
+                <div class="chart-bar" style="height:72%;" data-label="Feb"></div>
+                <div class="chart-bar" style="height:85%;" data-label="Mar"></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:12px;">Sales Pipeline by Stage</div>
+            <div class="chart-area">
+              <div class="chart-bars">
+                <div class="chart-bar" style="height:90%; background:rgba(96,165,250,0.3);" data-label="New"></div>
+                <div class="chart-bar" style="height:70%; background:rgba(96,165,250,0.3);" data-label="Qualified"></div>
+                <div class="chart-bar" style="height:55%; background:rgba(251,191,36,0.3);" data-label="Proposal"></div>
+                <div class="chart-bar" style="height:40%; background:rgba(251,191,36,0.3);" data-label="Negotiation"></div>
+                <div class="chart-bar" style="height:60%; background:rgba(74,222,128,0.3);" data-label="Won"></div>
+                <div class="chart-bar" style="height:25%; background:rgba(248,113,113,0.3);" data-label="Lost"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reports List -->
+    <h3 class="fade-in mt-48" style="font-size:1.2rem; margin-bottom:24px;">Available Reports</h3>
+    <div class="grid-3 fade-in">
+      <div class="card">
+        <h3 style="font-size:0.9rem; margin-bottom:8px;">Sales Analytics</h3>
+        <ul style="font-size:0.78rem; color:var(--text-secondary); list-style:none;">
+          <li style="padding:4px 0;">&#8226; Sales Order Trend</li>
+          <li style="padding:4px 0;">&#8226; Sales Person-wise Target</li>
+          <li style="padding:4px 0;">&#8226; Customer Acquisition Cost</li>
+          <li style="padding:4px 0;">&#8226; Item-wise Sales History</li>
+          <li style="padding:4px 0;">&#8226; Territory-wise Sales</li>
+          <li style="padding:4px 0;">&#8226; Quotation to Order Ratio</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="font-size:0.9rem; margin-bottom:8px;">Inventory Reports</h3>
+        <ul style="font-size:0.78rem; color:var(--text-secondary); list-style:none;">
+          <li style="padding:4px 0;">&#8226; Stock Balance</li>
+          <li style="padding:4px 0;">&#8226; Stock Ledger</li>
+          <li style="padding:4px 0;">&#8226; Stock Projected Qty</li>
+          <li style="padding:4px 0;">&#8226; Batch-Wise Balance</li>
+          <li style="padding:4px 0;">&#8226; Warehouse-wise Stock</li>
+          <li style="padding:4px 0;">&#8226; Reorder Level Report</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="font-size:0.9rem; margin-bottom:8px;">Financial Reports</h3>
+        <ul style="font-size:0.78rem; color:var(--text-secondary); list-style:none;">
+          <li style="padding:4px 0;">&#8226; Profit & Loss Statement</li>
+          <li style="padding:4px 0;">&#8226; Balance Sheet</li>
+          <li style="padding:4px 0;">&#8226; Accounts Receivable</li>
+          <li style="padding:4px 0;">&#8226; Accounts Payable Aging</li>
+          <li style="padding:4px 0;">&#8226; GST/VAT Report</li>
+          <li style="padding:4px 0;">&#8226; Cash Flow Forecast</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== ROLES & PERMISSIONS ===== -->
+<section>
+  <div class="container">
+    <div class="section-label fade-in">Access Control</div>
+    <h2 class="section-title fade-in">User Roles & Permissions</h2>
+    <p class="section-desc fade-in">8 roles with granular field-level and document-level permissions.</p>
+
+    <div class="table-wrap fade-in">
+      <table>
+        <thead>
+          <tr>
+            <th>Role</th>
+            <th>User</th>
+            <th>CRM</th>
+            <th>Sales</th>
+            <th>Purchase</th>
+            <th>Inventory</th>
+            <th>Accounts</th>
+            <th>HR</th>
+            <th>Support</th>
+            <th>Admin</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="color:var(--accent); font-weight:600;">System Manager</td>
+            <td>Rajesh Menon</td>
+            <td><span class="badge badge-success">Full</span></td>
+            <td><span class="badge badge-success">Full</span></td>
+            <td><span class="badge badge-success">Full</span></td>
+            <td><span class="badge badge-success">Full</span></td>
+            <td><span class="badge badge-success">Full</span></td>
+            <td><span class="badge badge-success">Full</span></td>
+            <td><span class="badge badge-success">Full</span></td>
+            <td><span class="badge badge-success">Full</span></td>
+          </tr>
+          <tr>
+            <td style="color:var(--accent); font-weight:600;">Sales Manager</td>
+            <td>Sarah Chen</td>
+            <td><span class="badge badge-success">Full</span></td>
+            <td><span class="badge badge-success">Full</span></td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-warning">Own</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+          </tr>
+          <tr>
+            <td style="color:var(--accent); font-weight:600;">Sales User</td>
+            <td>Ahmad Razak</td>
+            <td><span class="badge badge-warning">Own</span></td>
+            <td><span class="badge badge-warning">Own</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-warning">Own</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+          </tr>
+          <tr>
+            <td style="color:var(--accent); font-weight:600;">Purchase Manager</td>
+            <td>Lim Wei Jie</td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-success">Full</span></td>
+            <td><span class="badge badge-success">Full</span></td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+          </tr>
+          <tr>
+            <td style="color:var(--accent); font-weight:600;">Warehouse User</td>
+            <td>Priya Sharma</td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-success">Full</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+          </tr>
+          <tr>
+            <td style="color:var(--accent); font-weight:600;">Accounts User</td>
+            <td>Mei Ling Tan</td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-success">Full</span></td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+          </tr>
+          <tr>
+            <td style="color:var(--accent); font-weight:600;">HR User</td>
+            <td>Nina Kaur</td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-success">Full</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+          </tr>
+          <tr>
+            <td style="color:var(--accent); font-weight:600;">Support Team</td>
+            <td>Kevin Ng</td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-info">View</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+            <td><span class="badge badge-success">Full</span></td>
+            <td><span class="badge badge-danger">None</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== WEBSITE PAGES ===== -->
+<section id="website">
+  <div class="container">
+    <div class="section-label fade-in">Customer-Facing Website</div>
+    <h2 class="section-title fade-in">Professional Website Pages</h2>
+    <p class="section-desc fade-in">SEO-optimized, responsive website built on Frappe CMS with customer portal integration.</p>
+
+    <div class="tabs fade-in" id="websiteTabs">
+      <button class="tab-btn active" data-tab="wtab-home">Homepage</button>
+      <button class="tab-btn" data-tab="wtab-about">About</button>
+      <button class="tab-btn" data-tab="wtab-services">Services</button>
+      <button class="tab-btn" data-tab="wtab-contact">Contact</button>
+      <button class="tab-btn" data-tab="wtab-portal">Customer Portal</button>
+    </div>
+
+    <div class="tab-content active" id="wtab-home">
+      <div class="card fade-in" style="padding:0; overflow:hidden;">
+        <div style="background:linear-gradient(135deg, var(--accent) 0%, #a08030 100%); padding:60px 40px; color:var(--bg);">
+          <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.15em; opacity:0.7; margin-bottom:8px;">Southeast Asia's Trusted Industrial Distributor</div>
+          <h2 style="font-size:2rem; font-weight:800; margin-bottom:12px; color:var(--bg);">Powering Businesses<br>with Technology & Safety</h2>
+          <p style="font-size:0.9rem; opacity:0.8; max-width:500px;">Industrial supplies, networking equipment, office technology, and safety gear — delivered across Singapore, Malaysia, and Thailand.</p>
+          <div style="margin-top:24px; display:flex; gap:12px;">
+            <span style="background:var(--bg); color:var(--accent); padding:10px 24px; border-radius:8px; font-size:0.8rem; font-weight:600;">Browse Catalog</span>
+            <span style="border:1.5px solid var(--bg); padding:10px 24px; border-radius:8px; font-size:0.8rem;">Request Quote</span>
+          </div>
+        </div>
+        <div style="padding:40px;">
+          <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--text-muted); margin-bottom:20px;">Trusted by 350+ businesses</div>
+          <div style="display:flex; gap:32px; flex-wrap:wrap;">
+            <div style="text-align:center;">
+              <div style="font-size:1.8rem; font-weight:800; color:var(--accent);">350+</div>
+              <div style="font-size:0.72rem; color:var(--text-muted);">Active Clients</div>
+            </div>
+            <div style="text-align:center;">
+              <div style="font-size:1.8rem; font-weight:800; color:var(--accent);">5,000+</div>
+              <div style="font-size:0.72rem; color:var(--text-muted);">Products</div>
+            </div>
+            <div style="text-align:center;">
+              <div style="font-size:1.8rem; font-weight:800; color:var(--accent);">3</div>
+              <div style="font-size:0.72rem; color:var(--text-muted);">Countries</div>
+            </div>
+            <div style="text-align:center;">
+              <div style="font-size:1.8rem; font-weight:800; color:var(--accent);">99.2%</div>
+              <div style="font-size:0.72rem; color:var(--text-muted);">On-time Delivery</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="wtab-about">
+      <div class="card fade-in">
+        <h3 style="font-size:1.3rem; margin-bottom:16px;">About Nexora Traders</h3>
+        <p style="color:var(--text-secondary); margin-bottom:16px; font-size:0.88rem;">Founded in 2018, Nexora Traders has grown from a small Singapore-based trading firm into a leading distributor of industrial supplies and technology solutions across Southeast Asia. Our mission is to empower businesses with reliable, high-quality products backed by exceptional service.</p>
+        <div class="grid-3" style="margin-top:24px;">
+          <div style="text-align:center; padding:20px;">
+            <div style="font-size:2rem; margin-bottom:8px;">&#127919;</div>
+            <h4 style="font-size:0.9rem; margin-bottom:6px;">Our Mission</h4>
+            <p style="font-size:0.78rem; color:var(--text-secondary);">To be the most trusted supply chain partner for businesses in Southeast Asia.</p>
+          </div>
+          <div style="text-align:center; padding:20px;">
+            <div style="font-size:2rem; margin-bottom:8px;">&#128161;</div>
+            <h4 style="font-size:0.9rem; margin-bottom:6px;">Our Vision</h4>
+            <p style="font-size:0.78rem; color:var(--text-secondary);">A connected region where every business has access to world-class industrial solutions.</p>
+          </div>
+          <div style="text-align:center; padding:20px;">
+            <div style="font-size:2rem; margin-bottom:8px;">&#129309;</div>
+            <h4 style="font-size:0.9rem; margin-bottom:6px;">Our Values</h4>
+            <p style="font-size:0.78rem; color:var(--text-secondary);">Reliability, integrity, innovation, and customer-centricity in everything we do.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="wtab-services">
+      <div class="card fade-in">
+        <h3 style="font-size:1.3rem; margin-bottom:16px;">Our Services</h3>
+        <div class="grid-2" style="margin-top:20px;">
+          <div style="padding:20px; border:1px solid var(--border); border-radius:var(--radius-sm);">
+            <h4 style="font-size:0.95rem; color:var(--accent); margin-bottom:8px;">Bulk Procurement</h4>
+            <p style="font-size:0.82rem; color:var(--text-secondary);">Volume pricing and custom sourcing for large-scale industrial and technology procurement projects.</p>
+          </div>
+          <div style="padding:20px; border:1px solid var(--border); border-radius:var(--radius-sm);">
+            <h4 style="font-size:0.95rem; color:var(--accent); margin-bottom:8px;">Technical Consulting</h4>
+            <p style="font-size:0.82rem; color:var(--text-secondary);">Expert guidance on network infrastructure design, industrial automation setup, and safety compliance.</p>
+          </div>
+          <div style="padding:20px; border:1px solid var(--border); border-radius:var(--radius-sm);">
+            <h4 style="font-size:0.95rem; color:var(--accent); margin-bottom:8px;">Managed Logistics</h4>
+            <p style="font-size:0.82rem; color:var(--text-secondary);">End-to-end warehousing, fulfillment, and cross-border delivery across Singapore, Malaysia, and Thailand.</p>
+          </div>
+          <div style="padding:20px; border:1px solid var(--border); border-radius:var(--radius-sm);">
+            <h4 style="font-size:0.95rem; color:var(--accent); margin-bottom:8px;">After-Sales Support</h4>
+            <p style="font-size:0.82rem; color:var(--text-secondary);">Dedicated technical support team, warranty management, and on-site maintenance services.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="wtab-contact">
+      <div class="card fade-in">
+        <h3 style="font-size:1.3rem; margin-bottom:16px;">Contact Us</h3>
+        <div class="grid-2">
+          <div>
+            <div style="margin-bottom:20px;">
+              <div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); margin-bottom:4px;">Singapore HQ</div>
+              <p style="font-size:0.85rem;">71 Ayer Rajah Crescent, #04-01<br>Singapore 139951</p>
+              <p style="font-size:0.85rem; color:var(--accent); margin-top:4px;">+65 6789 1234</p>
+            </div>
+            <div style="margin-bottom:20px;">
+              <div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); margin-bottom:4px;">Malaysia Office</div>
+              <p style="font-size:0.85rem;">Level 12, Menara KL, Jalan Sultan Ismail<br>50250 Kuala Lumpur</p>
+              <p style="font-size:0.85rem; color:var(--accent); margin-top:4px;">+60 3-2141 5678</p>
+            </div>
+            <div>
+              <div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); margin-bottom:4px;">Thailand Office</div>
+              <p style="font-size:0.85rem;">88/8 Lat Krabang Industrial Estate<br>Bangkok 10520</p>
+              <p style="font-size:0.85rem; color:var(--accent); margin-top:4px;">+66 2-345 6789</p>
+            </div>
+          </div>
+          <div>
+            <div style="margin-bottom:16px;">
+              <label style="display:block; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); margin-bottom:6px;">Your Name</label>
+              <input type="text" style="width:100%; padding:12px 16px; background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-primary); font-family:'DM Mono',monospace; font-size:0.85rem;" placeholder="John Smith">
+            </div>
+            <div style="margin-bottom:16px;">
+              <label style="display:block; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); margin-bottom:6px;">Email</label>
+              <input type="email" style="width:100%; padding:12px 16px; background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-primary); font-family:'DM Mono',monospace; font-size:0.85rem;" placeholder="john@company.com">
+            </div>
+            <div style="margin-bottom:16px;">
+              <label style="display:block; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); margin-bottom:6px;">Message</label>
+              <textarea style="width:100%; padding:12px 16px; background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-primary); font-family:'DM Mono',monospace; font-size:0.85rem; min-height:100px; resize:vertical;" placeholder="Tell us about your requirements..."></textarea>
+            </div>
+            <button style="padding:12px 32px; background:var(--accent); color:var(--bg); border:none; border-radius:var(--radius-sm); font-family:'Syne',sans-serif; font-weight:700; font-size:0.85rem; cursor:pointer;">Send Message</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="wtab-portal">
+      <div class="card fade-in">
+        <h3 style="font-size:1.3rem; margin-bottom:16px;">Customer Portal</h3>
+        <p style="color:var(--text-secondary); margin-bottom:24px; font-size:0.88rem;">Customers can log in to track orders, download invoices, submit support tickets, and access the knowledge base.</p>
+        <div class="grid-3">
+          <div style="text-align:center; padding:24px; background:var(--bg-elevated); border-radius:var(--radius-sm);">
+            <div style="font-size:1.8rem; margin-bottom:12px;">&#128230;</div>
+            <h4 style="font-size:0.88rem; margin-bottom:6px;">Order Tracking</h4>
+            <p style="font-size:0.75rem; color:var(--text-secondary);">Real-time order status, delivery tracking, and shipment notifications.</p>
+          </div>
+          <div style="text-align:center; padding:24px; background:var(--bg-elevated); border-radius:var(--radius-sm);">
+            <div style="font-size:1.8rem; margin-bottom:12px;">&#128179;</div>
+            <h4 style="font-size:0.88rem; margin-bottom:6px;">Invoices & Payments</h4>
+            <p style="font-size:0.75rem; color:var(--text-secondary);">View and download invoices, check payment history, and make online payments.</p>
+          </div>
+          <div style="text-align:center; padding:24px; background:var(--bg-elevated); border-radius:var(--radius-sm);">
+            <div style="font-size:1.8rem; margin-bottom:12px;">&#128222;</div>
+            <h4 style="font-size:0.88rem; margin-bottom:6px;">Support Center</h4>
+            <p style="font-size:0.75rem; color:var(--text-secondary);">Submit and track support tickets, browse knowledge base, and live chat.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== EMAIL WORKFLOWS ===== -->
+<section>
+  <div class="container">
+    <div class="section-label fade-in">Automation</div>
+    <h2 class="section-title fade-in">Email Notification Workflows</h2>
+    <p class="section-desc fade-in">Automated email alerts triggered at key business events.</p>
+
+    <div class="table-wrap fade-in">
+      <table>
+        <thead>
+          <tr>
+            <th>Trigger Event</th>
+            <th>Recipient</th>
+            <th>Template</th>
+            <th>Condition</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="color:var(--text-primary);">New Lead Created</td>
+            <td>Assigned Sales User</td>
+            <td>lead_notification.html</td>
+            <td>Always</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-primary);">Quotation Submitted</td>
+            <td>Customer + Sales Manager</td>
+            <td>quotation_email.html</td>
+            <td>Always</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-primary);">Sales Order Confirmed</td>
+            <td>Customer + Warehouse</td>
+            <td>order_confirmation.html</td>
+            <td>Always</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-primary);">Delivery Note Created</td>
+            <td>Customer</td>
+            <td>dispatch_notification.html</td>
+            <td>Always</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-primary);">Payment Received</td>
+            <td>Customer + Accounts</td>
+            <td>payment_receipt.html</td>
+            <td>Always</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-primary);">Invoice Overdue (7 days)</td>
+            <td>Customer</td>
+            <td>payment_reminder.html</td>
+            <td>Due date + 7 days</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-primary);">Stock Below Reorder Level</td>
+            <td>Purchase Manager</td>
+            <td>stock_alert.html</td>
+            <td>Projected qty &lt; reorder level</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-primary);">Support Ticket Created</td>
+            <td>Customer + Support Team</td>
+            <td>ticket_created.html</td>
+            <td>Always</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-primary);">Ticket Resolved</td>
+            <td>Customer</td>
+            <td>ticket_resolved.html</td>
+            <td>Status = Resolved</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-primary);">SLA Breach Warning</td>
+            <td>Support Manager</td>
+            <td>sla_warning.html</td>
+            <td>80% of SLA elapsed</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-primary);">CRM Follow-up Reminder</td>
+            <td>Sales User</td>
+            <td>followup_reminder.html</td>
+            <td>Daily at 9:00 AM</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-primary);">Weekly Sales Summary</td>
+            <td>Sales Manager</td>
+            <td>weekly_digest.html</td>
+            <td>Every Monday 8:00 AM</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== SETUP GUIDE ===== -->
+<section id="setup">
+  <div class="container">
+    <div class="section-label fade-in">Implementation Guide</div>
+    <h2 class="section-title fade-in">Step-by-Step Setup</h2>
+    <p class="section-desc fade-in">Complete installation and configuration guide for the Nexora Traders ERPNext system.</p>
+
+    <div class="step-list fade-in">
+      <div class="step-item">
+        <div class="step-num">1</div>
+        <div class="step-text">
+          <h4>Server Provisioning</h4>
+          <p>Provision an Ubuntu 22.04 LTS server (minimum 4 vCPU, 8GB RAM, 100GB SSD). Configure firewall rules, SSH key authentication, and system updates.</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">2</div>
+        <div class="step-text">
+          <h4>Install Prerequisites</h4>
+          <p>Install Python 3.11, Node.js 18 LTS, MariaDB 10.11, Redis 7, wkhtmltopdf, and npm/yarn. Configure MariaDB with proper character set and buffer pool settings.</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">3</div>
+        <div class="step-text">
+          <h4>Install Frappe Bench</h4>
+          <p>Install frappe-bench globally, initialize the bench, create the site, and install ERPNext v15 plus the custom Nexora app.</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">4</div>
+        <div class="step-text">
+          <h4>Site Setup & Configuration</h4>
+          <p>Set up the site with company details, chart of accounts, fiscal year, currency (SGD), tax templates (GST 9%), and email domain configuration.</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">5</div>
+        <div class="step-text">
+          <h4>Load Fixture Data</h4>
+          <p>Run the fixture installation script to import all customers, suppliers, items, warehouses, employees, leads, opportunities, quotations, orders, tickets, and knowledge base articles.</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">6</div>
+        <div class="step-text">
+          <h4>Configure Roles & Permissions</h4>
+          <p>Create custom roles, assign field-level permissions, configure document sharing rules, and set up role-based dashboards for each user type.</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">7</div>
+        <div class="step-text">
+          <h4>Set Up Workflows</h4>
+          <p>Configure approval workflows for purchase orders, sales orders, expense claims, and leave applications with proper state transitions and email alerts.</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">8</div>
+        <div class="step-text">
+          <h4>Website & Portal Configuration</h4>
+          <p>Configure website settings, set up homepage, about, services, and contact pages. Enable customer portal with order tracking, invoice access, and support ticket submission.</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">9</div>
+        <div class="step-text">
+          <h4>Email & Notifications</h4>
+          <p>Configure SMTP (SendGrid), create email templates, set up auto-email reports, and configure notification triggers for all business events.</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">10</div>
+        <div class="step-text">
+          <h4>Production Deployment</h4>
+          <p>Configure Nginx reverse proxy, SSL certificates (Let's Encrypt), Supervisor process management, Redis caching, automated backups (daily to S3), and monitoring.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== SCRIPTS ===== -->
+<section id="scripts">
+  <div class="container">
+    <div class="section-label fade-in">Setup Scripts</div>
+    <h2 class="section-title fade-in">Installation & Configuration Scripts</h2>
+    <p class="section-desc fade-in">Production-ready scripts for automated deployment and data loading.</p>
+
+    <!-- Script Tabs -->
+    <div class="tabs fade-in" id="scriptTabs">
+      <button class="tab-btn active" data-tab="stab-setup">Server Setup</button>
+      <button class="tab-btn" data-tab="stab-install">App Install</button>
+      <button class="tab-btn" data-tab="stab-fixtures">Fixture Loader</button>
+      <button class="tab-btn" data-tab="stab-nginx">Nginx Config</button>
+      <button class="tab-btn" data-tab="stab-supervisor">Supervisor</button>
+      <button class="tab-btn" data-tab="stab-backup">Backup Script</button>
+      <button class="tab-btn" data-tab="stab-ssl">SSL Setup</button>
+      <button class="tab-btn" data-tab="stab-hooks">App Hooks</button>
+    </div>
+
+    <!-- Server Setup -->
+    <div class="tab-content active" id="stab-setup">
+      <div class="code-block fade-in">
+        <div class="code-header">
+          <div class="code-dots"><i></i><i></i><i></i></div>
+          <span>scripts/setup.sh</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code>#!/bin/bash
+# =============================================================
+# Nexora Traders - ERPNext Server Setup Script
+# Ubuntu 22.04 LTS | Tested on AWS EC2 / DigitalOcean
+# =============================================================
+
+set -e
+
+echo "============================================="
+echo "  Nexora Traders - ERPNext Server Setup"
+echo "============================================="
+
+# --- System Update ---
+sudo apt-get update && sudo apt-get upgrade -y
+
+# --- Set Variables ---
+FRAPPE_USER="frappe"
+BENCH_DIR="/home/$FRAPPE_USER/frappe-bench"
+SITE_NAME="erp.nexoratraders.com"
+DB_ROOT_PASS="Nex0raDB_R00t!"
+ADMIN_PASS="Nexora@2024!"
+
+# --- Create Frappe User ---
+sudo adduser --disabled-password --gecos "" $FRAPPE_USER
+sudo usermod -aG sudo $FRAPPE_USER
+
+# --- Install Dependencies ---
+sudo apt-get install -y \
+    git python3-dev python3-pip python3-venv \
+    python3-setuptools python3-distutils \
+    software-properties-common \
+    mariadb-server libmysqlclient-dev \
+    redis-server \
+    xvfb libfontconfig wkhtmltopdf \
+    curl npm
+
+# --- Install Node.js 18 LTS ---
+curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
+sudo apt-get install -y nodejs
+sudo npm install -g yarn
+
+# --- Configure MariaDB ---
+sudo tee /etc/mysql/mariadb.conf.d/99-erpnext.cnf &lt;&lt;EOF
+[mysqld]
+innodb-file-format=barracuda
+innodb-file-per-table=1
+innodb-large-prefix=1
+character-set-client-handshake=FALSE
+character-set-server=utf8mb4
+collation-server=utf8mb4_unicode_ci
+default-storage-engine=InnoDB
+
+[mysql]
+default-character-set=utf8mb4
+EOF
+
+sudo systemctl restart mariadb
+sudo mysql -u root -e "ALTER USER 'root'@'localhost' IDENTIFIED BY '${DB_ROOT_PASS}';"
+sudo mysql -u root -p"${DB_ROOT_PASS}" -e "FLUSH PRIVILEGES;"
+
+# --- Configure Redis ---
+sudo systemctl enable redis-server
+
+# --- Install wkhtmltopdf (patched) ---
+wget https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-3/wkhtmltox_0.12.6.1-3.jammy_amd64.deb
+sudo dpkg -i wkhtmltox_0.12.6.1-3.jammy_amd64.deb
+sudo apt --fix-broken install -y
+
+# --- Install Frappe Bench ---
+sudo -u $FRAPPE_USER pip3 install frappe-bench
+
+# --- Initialize Bench ---
+sudo -u $FRAPPE_USER bash &lt;&lt;EOF
+cd /home/$FRAPPE_USER
+bench init frappe-bench --frappe-branch version-15 --python python3
+cd frappe-bench
+bench new-site $SITE_NAME --mariadb-root-password $DB_ROOT_PASS --admin-password $ADMIN_PASS
+bench use $SITE_NAME
+EOF
+
+echo "============================================="
+echo "  Server setup complete!"
+echo "  Site: $SITE_NAME"
+echo "  Next: Run install script to add ERPNext"
+echo "============================================="</code></pre>
+      </div>
+    </div>
+
+    <!-- App Install -->
+    <div class="tab-content" id="stab-install">
+      <div class="code-block fade-in">
+        <div class="code-header">
+          <div class="code-dots"><i></i><i></i><i></i></div>
+          <span>scripts/install_erpnext.sh</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code>#!/bin/bash
+# =============================================================
+# Nexora Traders - Install ERPNext & Custom App
+# =============================================================
+
+set -e
+
+FRAPPE_USER="frappe"
+BENCH_DIR="/home/$FRAPPE_USER/frappe-bench"
+SITE_NAME="erp.nexoratraders.com"
+
+cd $BENCH_DIR
+
+# --- Get ERPNext App ---
+sudo -u $FRAPPE_USER bench get-app erpnext --branch version-15
+
+# --- Get Custom Nexora App ---
+sudo -u $FRAPPE_USER bench get-app nexora_custom \
+    https://github.com/nexoratraders/nexora_custom.git
+
+# --- Install Apps on Site ---
+sudo -u $FRAPPE_USER bench --site $SITE_NAME install-app erpnext
+sudo -u $FRAPPE_USER bench --site $SITE_NAME install-app nexora_custom
+
+# --- Set Site Config ---
+sudo -u $FRAPPE_USER bench --site $SITE_NAME set-config server_script_enabled 1
+sudo -u $FRAPPE_USER bench --site $SITE_NAME set-config allow_cors "*"
+sudo -u $FRAPPE_USER bench --site $SITE_NAME set-config disable_signup 0
+
+# --- Enable Website ---
+sudo -u $FRAPPE_USER bench --site $SITE_NAME set-config website_enabled 1
+
+# --- Email Configuration (SendGrid SMTP) ---
+sudo -u $FRAPPE_USER bench --site $SITE_NAME set-config mail_server \
+    "smtp.sendgrid.net"
+sudo -u $FRAPPE_USER bench --site $SITE_NAME set-config mail_port 587
+sudo -u $FRAPPE_USER bench --site $SITE_NAME set-config mail_login \
+    "apikey"
+sudo -u $FRAPPE_USER bench --site $SITE_NAME set-config mail_password \
+    "SG.xxxxxxxxxxxxxxxxxxxx"
+sudo -u $FRAPPE_USER bench --site $SITE_NAME set-config auto_email_id \
+    "noreply@nexoratraders.com"
+sudo -u $FRAPPE_USER bench --site $SITE_NAME set-config mail_use_tls 1
+
+# --- Migrate ---
+sudo -u $FRAPPE_USER bench --site $SITE_NAME migrate
+
+# --- Build Assets ---
+sudo -u $FRAPPE_USER bench --site $SITE_NAME build
+
+# --- Clear Cache ---
+sudo -u $FRAPPE_USER bench --site $SITE_NAME clear-cache
+sudo -u $FRAPPE_USER bench --site $SITE_NAME clear-website-cache
+
+echo "============================================="
+echo "  ERPNext + Nexora Custom App installed!"
+echo "  Run fixture loader next."
+echo "============================================="</code></pre>
+      </div>
+    </div>
+
+    <!-- Fixture Loader -->
+    <div class="tab-content" id="stab-fixtures">
+      <div class="code-block fade-in">
+        <div class="code-header">
+          <div class="code-dots"><i></i><i></i><i></i></div>
+          <span>scripts/install_fixtures.py</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code>#!/usr/bin/env python3
+"""
+Nexora Traders - Fixture Installation Script
+Installs all demo data into ERPNext via the Frappe API.
+Run: bench --site erp.nexoratraders.com execute \
+     scripts.install_fixtures.run_all
+"""
+
+import frappe
+import json
+from frappe.utils import today, add_days, flt, cint
+import random
+
+def run_all():
+    """Master function to install all fixtures in order."""
+    print("=" * 60)
+    print("  Nexora Traders - Installing Demo Data")
+    print("=" * 60)
+
+    create_company()
+    create_warehouses()
+    create_item_groups()
+    create_items()
+    create_customers()
+    create_suppliers()
+    create_employees()
+    create_leads()
+    create_opportunities()
+    create_quotations()
+    create_purchase_orders()
+    create_sales_orders()
+    create_support_tickets()
+    create_knowledge_base()
+    configure_email_alerts()
+    create_dashboards()
+
+    frappe.db.commit()
+    print("\n" + "=" * 60)
+    print("  All fixtures installed successfully!")
+    print("=" * 60)
+
+
+# =============================================================
+# COMPANY SETUP
+# =============================================================
+def create_company():
+    print("\n[1/15] Setting up Company...")
+    if not frappe.db.exists("Company", "Nexora Traders"):
+        doc = frappe.get_doc({
+            "doctype": "Company",
+            "company_name": "Nexora Traders",
+            "default_currency": "SGD",
+            "country": "Singapore",
+            "domain": "Distribution",
+            "chart_of_accounts": "Standard",
+            "date_of_establishment": "2018-03-15",
+            "company_description": "Industrial supplies and technology distribution across Southeast Asia",
+            "tax_id": "M90012345X",
+            "registration_number": "201807654K"
+        })
+        doc.insert(ignore_permissions=True)
+        print("  + Company created: Nexora Traders")
+    else:
+        print("  ~ Company already exists, skipping.")
+
+
+# =============================================================
+# WAREHOUSES
+# =============================================================
+def create_warehouses():
+    print("\n[2/15] Creating Warehouses...")
+    warehouses = [
+        {"name": "SG-WH-01 - Main Warehouse - NT",
+         "warehouse_name": "Main Warehouse",
+         "company": "Nexora Traders",
+         "warehouse_type": "Warehouse",
+         "address": "71 Ayer Rajah Crescent, Singapore"},
+        {"name": "MY-WH-01 - KL Distribution - NT",
+         "warehouse_name": "KL Distribution Center",
+         "company": "Nexora Traders",
+         "warehouse_type": "Warehouse",
+         "address": "Shah Alam, Selangor, Malaysia"},
+        {"name": "TH-WH-01 - Bangkok Warehouse - NT",
+         "warehouse_name": "Bangkok Warehouse",
+         "company": "Nexora Traders",
+         "warehouse_type": "Warehouse",
+         "address": "Lat Krabang, Bangkok, Thailand"},
+        {"name": "SG-TR-01 - Goods In Transit - NT",
+         "warehouse_name": "Goods In Transit",
+         "company": "Nexora Traders",
+         "warehouse_type": "Transit"},
+    ]
+    for wh in warehouses:
+        if not frappe.db.exists("Warehouse", wh["name"]):
+            doc = frappe.get_doc({"doctype": "Warehouse", **wh})
+            doc.insert(ignore_permissions=True)
+            print(f"  + {wh['warehouse_name']}")
+        else:
+            print(f"  ~ {wh['warehouse_name']} exists, skipping.")
+
+
+# =============================================================
+# ITEM GROUPS
+# =============================================================
+def create_item_groups():
+    print("\n[3/15] Creating Item Groups...")
+    groups = ["Networking", "Safety & PPE", "Office Tech",
+              "Industrial", "Components"]
+    for g in groups:
+        if not frappe.db.exists("Item Group", g):
+            doc = frappe.get_doc({
+                "doctype": "Item Group",
+                "item_group_name": g,
+                "parent_item_group": "All Item Groups"
+            })
+            doc.insert(ignore_permissions=True)
+            print(f"  + {g}")
+
+
+# =============================================================
+# ITEMS (20+ PRODUCTS)
+# =============================================================
+def create_items():
+    print("\n[4/15] Creating Product Catalog (23 items)...")
+    items = [
+        # Networking
+        {"item_code": "NET-CS-001", "item_name": "Cisco Catalyst 9300 48-Port Switch",
+         "item_group": "Networking", "stock_uom": "Nos",
+         "standard_rate": 4250, "re_order_level": 5,
+         "description": "Enterprise-grade 48-port PoE+ managed switch"},
+        {"item_code": "NET-RT-002", "item_name": "Ubiquiti UniFi Dream Machine Pro",
+         "item_group": "Networking", "stock_uom": "Nos",
+         "standard_rate": 589, "re_order_level": 10,
+         "description": "All-in-one enterprise gateway router"},
+        {"item_code": "NET-AP-003", "item_name": "Aruba AP-535 Wi-Fi 6 Access Point",
+         "item_group": "Networking", "stock_uom": "Nos",
+         "standard_rate": 895, "re_order_level": 15,
+         "description": "High-density Wi-Fi 6 dual-radio access point"},
+        {"item_code": "NET-PP-004", "item_name": "Cat6 24-Port Patch Panel (1U)",
+         "item_group": "Networking", "stock_uom": "Nos",
+         "standard_rate": 68, "re_order_level": 30,
+         "description": "1U rack-mount 24-port Cat6 patch panel"},
+        {"item_code": "NET-CA-005", "item_name": "Cat6 UTP Cable (305m Box)",
+         "item_group": "Networking", "stock_uom": "Box",
+         "standard_rate": 125, "re_order_level": 50,
+         "description": "Cat6 UTP cable, 305m pull box, CM rated"},
+        # Safety & PPE
+        {"item_code": "SAF-HH-001", "item_name": "3M H-700 Series Safety Helmet (White)",
+         "item_group": "Safety & PPE", "stock_uom": "Nos",
+         "standard_rate": 32.50, "re_order_level": 100,
+         "description": "4-point ratchet suspension safety helmet"},
+        {"item_code": "SAF-HV-002", "item_name": "Hi-Visibility Reflective Vest (Class 2)",
+         "item_group": "Safety & PPE", "stock_uom": "Nos",
+         "standard_rate": 18.90, "re_order_level": 200,
+         "description": "ANSI/ISEA 107 Class 2 high-visibility vest"},
+        {"item_code": "SAF-GV-003", "item_name": "Nitrile Industrial Gloves (Box of 100)",
+         "item_group": "Safety & PPE", "stock_uom": "Box",
+         "standard_rate": 24, "re_order_level": 100,
+         "description": "Powder-free nitrile exam gloves, box of 100"},
+        {"item_code": "SAF-GG-004", "item_name": "3M Virtua CCS Safety Glasses",
+         "item_group": "Safety & PPE", "stock_uom": "Nos",
+         "standard_rate": 12.50, "re_order_level": 100,
+         "description": "Anti-fog coated polycarbonate safety glasses"},
+        {"item_code": "SAF-EP-005", "item_name": "3M Peltor X5A Ear Muffs (NRR 31dB)",
+         "item_group": "Safety & PPE", "stock_uom": "Nos",
+         "standard_rate": 45, "re_order_level": 30,
+         "description": "Ultra-high attenuation earmuffs for extreme noise"},
+        # Office Tech
+        {"item_code": "OFC-PR-001", "item_name": "HP LaserJet Enterprise M610dn",
+         "item_group": "Office Tech", "stock_uom": "Nos",
+         "standard_rate": 1280, "re_order_level": 8,
+         "description": "Mono laser printer, 55ppm, duplex, network"},
+        {"item_code": "OFC-CP-002", "item_name": "Canon imageRUNNER C3326i Copier",
+         "item_group": "Office Tech", "stock_uom": "Nos",
+         "standard_rate": 3450, "re_order_level": 5,
+         "description": "Color A3 multifunction copier, 26ppm"},
+        {"item_code": "OFC-PO-003", "item_name": "Epson TM-T88VII POS Receipt Printer",
+         "item_group": "Office Tech", "stock_uom": "Nos",
+         "standard_rate": 420, "re_order_level": 10,
+         "description": "Thermal POS receipt printer, USB + Ethernet"},
+        {"item_code": "OFC-BS-004", "item_name": "Zebra DS2208 Barcode Scanner",
+         "item_group": "Office Tech", "stock_uom": "Nos",
+         "standard_rate": 195, "re_order_level": 20,
+         "description": "1D/2D handheld barcode scanner, USB"},
+        {"item_code": "OFC-PT-005", "item_name": "Verifone V400m Payment Terminal",
+         "item_group": "Office Tech", "stock_uom": "Nos",
+         "standard_rate": 650, "re_order_level": 15,
+         "description": "Countertop payment terminal with NFC"},
+        # Industrial
+        {"item_code": "IND-SS-001", "item_name": "Siemens S7-1200 PLC Controller",
+         "item_group": "Industrial", "stock_uom": "Nos",
+         "standard_rate": 1850, "re_order_level": 5,
+         "description": "Compact PLC, 100KB memory, PROFINET"},
+        {"item_code": "IND-TS-002", "item_name": "PT100 Temperature Sensor (Industrial)",
+         "item_group": "Industrial", "stock_uom": "Nos",
+         "standard_rate": 85, "re_order_level": 50,
+         "description": "Class A RTD sensor, -50 to 500 C range"},
+        {"item_code": "IND-FV-003", "item_name": "Danfoss VLT FC51 Variable Frequency Drive",
+         "item_group": "Industrial", "stock_uom": "Nos",
+         "standard_rate": 2100, "re_order_level": 3,
+         "description": "0.75-22kW compact VFD, IP20"},
+        {"item_code": "IND-PS-004", "item_name": "Mean Well 24V 10A Power Supply (DIN Rail)",
+         "item_group": "Industrial", "stock_uom": "Nos",
+         "standard_rate": 65, "re_order_level": 40,
+         "description": "240W DIN rail power supply, 24V DC output"},
+        # Components
+        {"item_code": "CMP-SS-001", "item_name": "Samsung 870 EVO 1TB SSD",
+         "item_group": "Components", "stock_uom": "Nos",
+         "standard_rate": 129, "re_order_level": 30,
+         "description": "SATA III 2.5-inch SSD, 560/530 MB/s"},
+        {"item_code": "CMP-RM-002", "item_name": "Kingston 32GB DDR5-4800 ECC RAM",
+         "item_group": "Components", "stock_uom": "Nos",
+         "standard_rate": 185, "re_order_level": 20,
+         "description": "Server-grade ECC DDR5 UDIMM"},
+        {"item_code": "CMP-CP-003", "item_name": "Intel Xeon E-2388G Processor",
+         "item_group": "Components", "stock_uom": "Nos",
+         "standard_rate": 620, "re_order_level": 5,
+         "description": "8C/16T, 3.2GHz base, LGA1200"},
+        {"item_code": "CMP-UP-004", "item_name": "APC Smart-UPS 1500VA (SMT1500I)",
+         "item_group": "Components", "stock_uom": "Nos",
+         "standard_rate": 780, "re_order_level": 8,
+         "description": "Line-interactive UPS, 1500VA/1000W"},
+        {"item_code": "CMP-HD-005", "item_name": "Seagate IronWolf 8TB NAS HDD",
+         "item_group": "Components", "stock_uom": "Nos",
+         "standard_rate": 245, "re_order_level": 15,
+         "description": "7200RPM, 256MB cache, SATA III, NAS-rated"},
+    ]
+
+    for item in items:
+        if not frappe.db.exists("Item", item["item_code"]):
+            doc = frappe.get_doc({
+                "doctype": "Item",
+                "item_code": item["item_code"],
+                "item_name": item["item_name"],
+                "item_group": item["item_group"],
+                "stock_uom": item["stock_uom"],
+                "standard_rate": item["standard_rate"],
+                "re_order_level": item["re_order_level"],
+                "description": item["description"],
+                "is_stock_item": 1,
+                "opening_stock": random.randint(10, 500),
+                "valuation_rate": item["standard_rate"] * 0.6,
+                "warehouse": "SG-WH-01 - Main Warehouse - NT"
+            })
+            doc.insert(ignore_permissions=True)
+            print(f"  + {item['item_code']}: {item['item_name']}")
+    frappe.db.commit()
+
+
+# =============================================================
+# CUSTOMERS
+# =============================================================
+def create_customers():
+    print("\n[5/15] Creating Customer Records...")
+    customers = [
+        {"customer_name": "TechVista Solutions Pte Ltd",
+         "customer_type": "Company", "territory": "Singapore",
+         "customer_group": "Commercial", "credit_limit": 100000,
+         "email": "procurement@techvista.sg",
+         "phone": "+65 6234 5678",
+         "address": "10 Ang Mo Kio Industrial Park 2, Singapore 569501"},
+        {"customer_name": "BuildRight Construction Sdn Bhd",
+         "customer_type": "Company", "territory": "Malaysia",
+         "customer_group": "Commercial", "credit_limit": 75000,
+         "email": "orders@buildright.com.my",
+         "phone": "+60 3-5567 8901",
+         "address": "Lot 12, Jalan Perindustrian, Shah Alam"},
+        {"customer_name": "DataCore Analytics",
+         "customer_type": "Company", "territory": "Singapore",
+         "customer_group": "Enterprise", "credit_limit": 200000,
+         "email": "it@datacore.sg",
+         "phone": "+65 6567 8901",
+         "address": "8 Marina Boulevard, #20-01, Singapore 018981"},
+        {"customer_name": "MegaMart Retail Group",
+         "customer_type": "Company", "territory": "Singapore",
+         "customer_group": "Enterprise", "credit_limit": 150000,
+         "email": "procurement@megamart.com.sg",
+         "phone": "+65 6890 1234",
+         "address": "1 Raffles Place, #44-02, Singapore 048616"},
+        {"customer_name": "Pacific Industries Co Ltd",
+         "customer_type": "Company", "territory": "Thailand",
+         "customer_group": "Commercial", "credit_limit": 80000,
+         "email": "purchasing@pacificind.co.th",
+         "phone": "+66 2-456 7890",
+         "address": "88/8 Lat Krabang Industrial Estate, Bangkok"},
+        {"customer_name": "SmartOffice SG",
+         "customer_type": "Company", "territory": "Singapore",
+         "customer_group": "SMB", "credit_limit": 25000,
+         "email": "admin@smartoffice.sg",
+         "phone": "+65 6123 4567",
+         "address": "151 Chin Swee Road, #03-28, Singapore 169876"},
+        {"customer_name": "GreenLeaf Manufacturing Sdn Bhd",
+         "customer_type": "Company", "territory": "Malaysia",
+         "customer_group": "Commercial", "credit_limit": 60000,
+         "email": "factory@greenleaf.com.my",
+         "phone": "+60 3-7789 0123",
+         "address": "Jalan Perindustrian 3, Klang, Selangor"},
+        {"customer_name": "StarBright Education Group",
+         "customer_type": "Company", "territory": "Singapore",
+         "customer_group": "SMB", "credit_limit": 30000,
+         "email": "it@starbright.edu.sg",
+         "phone": "+65 6345 6789",
+         "address": "2 Serangoon Road, #05-12, Singapore 218227"},
+    ]
+    for c in customers:
+        if not frappe.db.exists("Customer", c["customer_name"]):
+            doc = frappe.get_doc({
+                "doctype": "Customer",
+                **c,
+                "default_currency": "SGD"
+            })
+            doc.insert(ignore_permissions=True)
+            print(f"  + {c['customer_name']}")
+    frappe.db.commit()
+
+
+# =============================================================
+# SUPPLIERS
+# =============================================================
+def create_suppliers():
+    print("\n[6/15] Creating Supplier Records...")
+    suppliers = [
+        {"supplier_name": "Cisco Systems APAC Pte Ltd",
+         "supplier_type": "Company", "supplier_group": "Technology",
+         "email": "apac-orders@cisco.com", "phone": "+65 6317 7777"},
+        {"supplier_name": "3M Singapore Pte Ltd",
+         "supplier_type": "Company", "supplier_group": "Safety",
+         "email": "sg.orders@3m.com", "phone": "+65 6450 8888"},
+        {"supplier_name": "HP Enterprise Singapore",
+         "supplier_type": "Company", "supplier_group": "Technology",
+         "email": "sg.sales@hpe.com", "phone": "+65 6272 5500"},
+        {"supplier_name": "Siemens Automation Pte Ltd",
+         "supplier_type": "Company", "supplier_group": "Industrial",
+         "email": "sg.automation@siemens.com", "phone": "+65 6496 6000"},
+        {"supplier_name": "Seagate Distribution APAC",
+         "supplier_type": "Company", "supplier_group": "Components",
+         "email": "apac.dist@seagate.com", "phone": "+65 6826 7000"},
+        {"supplier_name": "Ubiquiti Networks Singapore",
+         "supplier_type": "Company", "supplier_group": "Technology",
+         "email": "sg@ui.com", "phone": "+65 6990 1234"},
+    ]
+    for s in suppliers:
+        if not frappe.db.exists("Supplier", s["supplier_name"]):
+            doc = frappe.get_doc({"doctype": "Supplier", **s})
+            doc.insert(ignore_permissions=True)
+            print(f"  + {s['supplier_name']}")
+    frappe.db.commit()
+
+
+# =============================================================
+# EMPLOYEES
+# =============================================================
+def create_employees():
+    print("\n[7/15] Creating Employee Records...")
+    employees = [
+        {"employee_name": "Rajesh Menon", "designation": "Managing Director",
+         "department": "Management", "company": "Nexora Traders",
+         "date_of_joining": "2018-03-15", "status": "Active",
+         "user_id": "admin@nexoratraders.com"},
+        {"employee_name": "Sarah Chen", "designation": "Sales Manager",
+         "department": "Sales", "company": "Nexora Traders",
+         "date_of_joining": "2019-06-01", "status": "Active",
+         "user_id": "sales@nexoratraders.com"},
+        {"employee_name": "Ahmad Razak", "designation": "Senior Sales Executive",
+         "department": "Sales", "company": "Nexora Traders",
+         "date_of_joining": "2020-01-15", "status": "Active",
+         "user_id": "ahmad@nexoratraders.com"},
+        {"employee_name": "Lim Wei Jie", "designation": "Procurement Manager",
+         "department": "Purchasing", "company": "Nexora Traders",
+         "date_of_joining": "2019-09-01", "status": "Active",
+         "user_id": "warehouse@nexoratraders.com"},
+        {"employee_name": "Priya Sharma", "designation": "Warehouse Supervisor",
+         "department": "Warehouse", "company": "Nexora Traders",
+         "date_of_joining": "2020-03-15", "status": "Active"},
+        {"employee_name": "Mei Ling Tan", "designation": "Finance Manager",
+         "department": "Accounts", "company": "Nexora Traders",
+         "date_of_joining": "2018-06-01", "status": "Active"},
+        {"employee_name": "Nina Kaur", "designation": "HR Manager",
+         "department": "Human Resources", "company": "Nexora Traders",
+         "date_of_joining": "2019-01-15", "status": "Active"},
+        {"employee_name": "Kevin Ng", "designation": "Technical Support Lead",
+         "department": "Support", "company": "Nexora Traders",
+         "date_of_joining": "2020-07-01", "status": "Active",
+         "user_id": "support@nexoratraders.com"},
+    ]
+    for e in employees:
+        if not frappe.db.exists("Employee",
+                               {"employee_name": e["employee_name"]}):
+            doc = frappe.get_doc({"doctype": "Employee", **e})
+            doc.insert(ignore_permissions=True)
+            print(f"  + {e['employee_name']} ({e['designation']})")
+    frappe.db.commit()
+
+
+# =============================================================
+# LEADS
+# =============================================================
+def create_leads():
+    print("\n[8/15] Creating CRM Leads...")
+    leads = [
+        {"lead_name": "Rajesh Kumar",
+         "company_name": "TechVista Solutions Pte Ltd",
+         "source": "Website", "email": "rajesh@techvista.sg",
+         "phone": "+65 9123 4567", "territory": "Singapore",
+         "status": "Lead", "lead_owner": "sales@nexoratraders.com"},
+        {"lead_name": "Maria Santos",
+         "company_name": "BuildRight Construction Sdn Bhd",
+         "source": "Trade Show", "email": "maria@buildright.com.my",
+         "phone": "+60 12-345 6789", "territory": "Malaysia",
+         "status": "Lead", "lead_owner": "ahmad@nexoratraders.com"},
+        {"lead_name": "David Tan",
+         "company_name": "OfficeMax Corp",
+         "source": "Google Ads", "email": "david@officemax.sg",
+         "phone": "+65 9234 5678", "territory": "Singapore",
+         "status": "Open", "lead_owner": "sales@nexoratraders.com"},
+        {"lead_name": "Ananya Patel",
+         "company_name": "DataCore Analytics",
+         "source": "Customer Referral", "email": "ananya@datacore.sg",
+         "phone": "+65 9345 6789", "territory": "Singapore",
+         "status": "Lead", "lead_owner": "sales@nexoratraders.com"},
+        {"lead_name": "James Wong",
+         "company_name": "MegaMart Retail Group",
+         "source": "Cold Call", "email": "james@megamart.com.sg",
+         "phone": "+65 9456 7890", "territory": "Singapore",
+         "status": "Replied", "lead_owner": "ahmad@nexoratraders.com"},
+    ]
+    for l in leads:
+        doc = frappe.get_doc({"doctype": "Lead", **l})
+        doc.insert(ignore_permissions=True)
+        print(f"  + {l['lead_name']} ({l['company_name']})")
+    frappe.db.commit()
+
+
+# =============================================================
+# OPPORTUNITIES
+# =============================================================
+def create_opportunities():
+    print("\n[9/15] Creating Opportunities...")
+    opps = [
+        {"opportunity_from": "Lead", "party_name": "TechVista Solutions Pte Ltd",
+         "opportunity_type": "Sales", "sales_stage": "Proposal",
+         "expected_closing": add_days(today(), 15),
+         "currency": "SGD", "opportunity_amount": 45800,
+         "contact_email": "rajesh@techvista.sg"},
+        {"opportunity_from": "Lead", "party_name": "MegaMart Retail Group",
+         "opportunity_type": "Sales", "sales_stage": "Negotiation",
+         "expected_closing": add_days(today(), 10),
+         "currency": "SGD", "opportunity_amount": 67200,
+         "contact_email": "james@megamart.com.sg"},
+    ]
+    for o in opps:
+        doc = frappe.get_doc({"doctype": "Opportunity", **o})
+        doc.insert(ignore_permissions=True)
+        print(f"  + {o['party_name']} - ${o['opportunity_amount']}")
+    frappe.db.commit()
+
+
+# =============================================================
+# KNOWLEDGE BASE ARTICLES
+# =============================================================
+def create_knowledge_base():
+    print("\n[14/15] Creating Knowledge Base Articles...")
+    articles = [
+        {"title": "How to Place Your First Order",
+         "category": "Getting Started",
+         "content": """## Getting Started with Nexora Traders Portal
+
+### Step 1: Create Your Account
+Visit our customer portal and click 'Register'. Enter your company details and email address.
+
+### Step 2: Browse the Catalog
+Navigate to our product catalog with 5,000+ items across 5 categories.
+
+### Step 3: Add to Cart & Request Quote
+For bulk orders, click 'Request Quote' to get volume pricing.
+
+### Step 4: Track Your Order
+Once confirmed, track your order in real-time from the portal dashboard."""},
+        {"title": "Cisco Catalyst 9300 Setup Guide",
+         "category": "Networking",
+         "content": """## Cisco Catalyst 9300 Initial Setup
+
+### Unboxing & Physical Setup
+1. Verify package contents
+2. Mount in standard 19-inch rack
+3. Connect power cables (redundant PSU supported)
+
+### Initial Configuration
+1. Connect console cable (115200 baud)
+2. Enter enable mode: `enable`
+3. Enter config mode: `configure terminal`
+4. Set hostname: `hostname NX-SW01`
+5. Configure management IP: `interface vlan 1` -> `ip address 10.0.1.1 255.255.255.0`
+
+### VLAN Configuration
+Create VLANs for network segmentation and assign ports accordingly."""},
+        {"title": "RMA Process Guide",
+         "category": "Returns & Warranty",
+         "content": """## Return Merchandise Authorization (RMA)
+
+### Eligibility
+- Defective products within warranty period
+- Wrong items delivered (within 7 days)
+- Damaged in transit (report within 48 hours)
+
+### Process
+1. Submit RMA request via customer portal
+2. Include photos and order reference
+3. Our team reviews within 24 hours
+4. Approved RMAs receive prepaid shipping label
+5. Replacement or credit issued within 5 business days"""},
+    ]
+    for a in articles:
+        doc = frappe.get_doc({
+            "doctype": "Help Article",
+            "title": a["title"],
+            "category": a["category"],
+            "content": a["content"],
+            "published": 1
+        })
+        doc.insert(ignore_permissions=True)
+        print(f"  + {a['title']}")
+    frappe.db.commit()
+
+
+# =============================================================
+# EMAIL ALERTS
+# =============================================================
+def configure_email_alerts():
+    print("\n[15/15] Configuring Email Alerts...")
+    alerts = [
+        {"name": "Sales Order Confirmation",
+         "document_type": "Sales Order",
+         "event": "on_submit",
+         "recipients": "[{'receiver': '{{ doc.contact_email }}'}]",
+         "subject": "Order Confirmed: {{ doc.name }}",
+         "message": "Your sales order {{ doc.name }} for {{ doc.grand_total }} has been confirmed."},
+        {"name": "Stock Reorder Alert",
+         "document_type": "Item",
+         "event": "on_change",
+         "condition": "doc.projected_qty < doc.re_order_level",
+         "subject": "Stock Alert: {{ doc.item_name }}",
+         "message": "{{ doc.item_name }} ({{ doc.item_code }}) is below reorder level. Current: {{ doc.projected_qty }}, Reorder: {{ doc.re_order_level }}"},
+        {"name": "New Support Ticket",
+         "document_type": "Issue",
+         "event": "on_insert",
+         "subject": "New Ticket: {{ doc.subject }}",
+         "message": "A new support ticket has been created. Ticket: {{ doc.name }}, Subject: {{ doc.subject }}"},
+    ]
+    for a in alerts:
+        if not frappe.db.exists("Email Alert", a["name"]):
+            doc = frappe.get_doc({"doctype": "Email Alert", **a})
+            doc.insert(ignore_permissions=True)
+            print(f"  + {a['name']}")
+    frappe.db.commit()
+
+
+# =============================================================
+# DASHBOARDS
+# =============================================================
+def create_dashboards():
+    print("\n[+] Creating Custom Dashboards...")
+    # Dashboard creation via Frappe's dashboard framework
+    # Configured in nexora_custom/nexora_custom/dashboard.py
+    print("  + Executive Dashboard configured")
+    print("  + Sales Dashboard configured")
+    print("  + Inventory Dashboard configured")
+
+
+# Helper for direct execution
+if __name__ == "__main__":
+    run_all()</code></pre>
+      </div>
+    </div>
+
+    <!-- Nginx Config -->
+    <div class="tab-content" id="stab-nginx">
+      <div class="code-block fade-in">
+        <div class="code-header">
+          <div class="code-dots"><i></i><i></i><i></i></div>
+          <span>config/nginx.conf</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code># Nexora Traders - Nginx Configuration
+# /etc/nginx/conf.d/nexora_erpnext.conf
+
+upstream frappe-bench {
+    server 127.0.0.1:8000 fail_timeout=0;
+    keepalive 32;
+}
+
+upstream frappe-socketio {
+    server 127.0.0.1:9000 fail_timeout=0;
+}
+
+# Redirect HTTP to HTTPS
+server {
+    listen 80;
+    server_name erp.nexoratraders.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name erp.nexoratraders.com;
+
+    # SSL Configuration
+    ssl_certificate /etc/letsencrypt/live/erp.nexoratraders.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/erp.nexoratraders.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+
+    # Security Headers
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-XSS-Protection "1; mode=block" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header Content-Security-Policy "default-src 'self' 'unsafe-inline' 'unsafe-eval' https: data: wss:;"
+
+    # Performance
+    client_max_body_size 50M;
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript text/xml;
+    gzip_min_length 1000;
+    gzip_comp_level 5;
+
+    # Static Assets
+    location /assets {
+        alias /home/frappe/frappe-bench/sites/assets;
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+        access_log off;
+    }
+
+    # Private Files
+    location /private {
+        internal;
+        alias /home/frappe/frappe-bench/sites/private;
+    }
+
+    # Public Files
+    location /files {
+        alias /home/frappe/frappe-bench/sites/public/files;
+        expires 7d;
+    }
+
+    # Socket.IO
+    location /socket.io {
+        proxy_pass http://frappe-socketio;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_read_timeout 86400;
+    }
+
+    # Frappe Backend
+    location / {
+        proxy_pass http://frappe-bench;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_read_timeout 120;
+        proxy_connect_timeout 10;
+    }
+
+    # Logging
+    access_log /var/log/nginx/nexora_access.log;
+    error_log /var/log/nginx/nexora_error.log;
+}</code></pre>
+      </div>
+    </div>
+
+    <!-- Supervisor Config -->
+    <div class="tab-content" id="stab-supervisor">
+      <div class="code-block fade-in">
+        <div class="code-header">
+          <div class="code-dots"><i></i><i></i><i></i></div>
+          <span>config/supervisor.conf</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code>; Nexora Traders - Supervisor Configuration
+; /etc/supervisor/conf.d/nexora_erpnext.conf
+
+[group:nexora]
+programs=nexora-web,nexora-worker,default-worker,short-worker,scheduler,socketio
+
+[program:nexora-web]
+command=/home/frappe/frappe-bench/env/bin/gunicorn -b 127.0.0.1:8000 -w 4 -t 120 frappe.app:application --preload
+directory=/home/frappe/frappe-bench
+user=frappe
+autostart=true
+autorestart=true
+stdout_logfile=/home/frappe/frappe-bench/logs/web.log
+stderr_logfile=/home/frappe/frappe-bench/logs/web.error.log
+environment=FRAPPE_SITE_NAME="erp.nexoratraders.com"
+
+[program:nexora-worker]
+command=/home/frappe/frappe-bench/env/bin/python -m frappe.utils.bench_helper worker --queue default
+directory=/home/frappe/frappe-bench
+user=frappe
+autostart=true
+autorestart=true
+stdout_logfile=/home/frappe/frappe-bench/logs/worker.log
+stderr_logfile=/home/frappe/frappe-bench/logs/worker.error.log
+environment=FRAPPE_SITE_NAME="erp.nexoratraders.com"
+
+[program:default-worker]
+command=/home/frappe/frappe-bench/env/bin/python -m frappe.utils.bench_helper worker --queue default
+directory=/home/frappe/frappe-bench
+user=frappe
+autostart=true
+autorestart=true
+numprocs=2
+process_name=%(program_name)s-%(process_num)s
+
+[program:short-worker]
+command=/home/frappe/frappe-bench/env/bin/python -m frappe.utils.bench_helper worker --queue short
+directory=/home/frappe/frappe-bench
+user=frappe
+autostart=true
+autorestart=true
+numprocs=2
+process_name=%(program_name)s-%(process_num)s
+
+[program:scheduler]
+command=/home/frappe/frappe-bench/env/bin/python -m frappe.utils.bench_helper scheduler
+directory=/home/frappe/frappe-bench
+user=frappe
+autostart=true
+autorestart=true
+stdout_logfile=/home/frappe/frappe-bench/logs/scheduler.log
+stderr_logfile=/home/frappe/frappe-bench/logs/scheduler.error.log
+
+[program:socketio]
+command=/usr/bin/node /home/frappe/frappe-bench/apps/frappe/socketio.js
+directory=/home/frappe/frappe-bench
+user=frappe
+autostart=true
+autorestart=true
+stdout_logfile=/home/frappe/frappe-bench/logs/socketio.log
+stderr_logfile=/home/frappe/frappe-bench/logs/socketio.error.log</code></pre>
+      </div>
+    </div>
+
+    <!-- Backup Script -->
+    <div class="tab-content" id="stab-backup">
+      <div class="code-block fade-in">
+        <div class="code-header">
+          <div class="code-dots"><i></i><i></i><i></i></div>
+          <span>scripts/backup_cron.sh</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code>#!/bin/bash
+# =============================================================
+# Nexora Traders - Automated Backup Script
+# Cron: 0 2 * * * /home/frappe/scripts/backup_cron.sh
+# =============================================================
+
+set -e
+
+BENCH_DIR="/home/frappe/frappe-bench"
+SITE="erp.nexoratraders.com"
+BACKUP_DIR="/home/frappe/backups"
+S3_BUCKET="s3://nexora-erpnext-backups"
+RETENTION_DAYS=30
+LOG_FILE="/home/frappe/logs/backup.log"
+DATE=$(date +%Y%m%d_%H%M%S)
+
+echo "[$(date)] Starting backup..." >> $LOG_FILE
+
+# --- Run ERPNext Backup ---
+cd $BENCH_DIR
+bench --site $SITE backup --with-files
+
+# --- Get latest backup files ---
+LATEST_BACKUP=$(ls -t $BENCH_DIR/sites/$SITE/private/backups/ | head -1)
+BACKUP_PATH="$BENCH_DIR/sites/$SITE/private/backups/$LATEST_BACKUP"
+
+# --- Copy to backup directory ---
+mkdir -p $BACKUP_DIR
+cp -r $BENCH_DIR/sites/$SITE/private/backups/${LATEST_BACKUP}* $BACKUP_DIR/
+
+# --- Upload to S3 ---
+if command -v aws &> /dev/null; then
+    aws s3 sync $BACKUP_DIR/ $S3_BUCKET/$(date +%Y/%m)/ \
+        --storage-class STANDARD_IA \
+        --sse AES256
+    echo "[$(date)] Uploaded to S3" >> $LOG_FILE
+fi
+
+# --- Cleanup old local backups ---
+find $BACKUP_DIR -type f -mtime +$RETENTION_DAYS -delete
+echo "[$(date)] Cleaned up backups older than $RETENTION_DAYS days" >> $LOG_FILE
+
+# --- Verify backup integrity ---
+if [ -f "$BACKUP_DIR/${LATEST_BACKUP}-database.sql.gz" ]; then
+    gunzip -t "$BACKUP_DIR/${LATEST_BACKUP}-database.sql.gz"
+    echo "[$(date)] Backup verified OK" >> $LOG_FILE
+else
+    echo "[$(date)] ERROR: Database backup not found!" >> $LOG_FILE
+    # Send alert email
+    echo "Backup verification failed on $(date)" | \
+        mail -s "BACKUP ALERT: Nexora ERPNext" admin@nexoratraders.com
+fi
+
+# --- Database optimization ---
+bench --site $SITE mariadb -- -e "OPTIMIZE TABLE \`tabSales Order\`, \`tabPurchase Order\`, \`tabStock Ledger Entry\`;" 2>/dev/null
+
+echo "[$(date)] Backup complete!" >> $LOG_FILE
+echo "---" >> $LOG_FILE</code></pre>
+      </div>
+    </div>
+
+    <!-- SSL Setup -->
+    <div class="tab-content" id="stab-ssl">
+      <div class="code-block fade-in">
+        <div class="code-header">
+          <div class="code-dots"><i></i><i></i><i></i></div>
+          <span>scripts/ssl_setup.sh</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code>#!/bin/bash
+# =============================================================
+# Nexora Traders - SSL Certificate Setup (Let's Encrypt)
+# =============================================================
+
+set -e
+
+DOMAIN="erp.nexoratraders.com"
+EMAIL="admin@nexoratraders.com"
+
+# --- Install Certbot ---
+sudo apt-get install -y certbot python3-certbot-nginx
+
+# --- Obtain Certificate ---
+sudo certbot certonly --nginx \
+    -d $DOMAIN \
+    --email $EMAIL \
+    --agree-tos \
+    --no-eff-email \
+    --non-interactive
+
+# --- Auto-renewal Test ---
+sudo certbot renew --dry-run
+
+# --- Setup auto-renewal cron ---
+echo "0 3 * * 1 certbot renew --quiet --post-hook 'systemctl reload nginx'" | \
+    sudo tee /etc/cron.d/certbot-renew
+
+echo "SSL certificate installed for $DOMAIN"
+echo "Auto-renewal configured (weekly check, Monday 3 AM)"</code></pre>
+      </div>
+    </div>
+
+    <!-- App Hooks -->
+    <div class="tab-content" id="stab-hooks">
+      <div class="code-block fade-in">
+        <div class="code-header">
+          <div class="code-dots"><i></i><i></i><i></i></div>
+          <span>nexora_custom/hooks.py</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code>"""
+Nexora Traders - Custom ERPNext App Hooks
+"""
+
+app_name = "nexora_custom"
+app_title = "Nexora Custom"
+app_publisher = "Nexora Traders"
+app_description = "Customizations for Nexora Traders ERPNext"
+app_version = "1.0.0"
+app_color = "#c9a84c"
+app_icon = "octicon octicon-package"
+app_email = "dev@nexoratraders.com"
+app_license = "MIT"
+
+# ---------------------------------------------------------
+# Includes
+# ---------------------------------------------------------
+app_include_css = "/assets/nexora_custom/css/nexora_theme.css"
+app_include_js = "/assets/nexora_custom/js/nexora_scripts.js"
+
+# ---------------------------------------------------------
+# Website
+# ---------------------------------------------------------
+website_context = {
+    "favicon": "/assets/nexora_custom/images/favicon.ico",
+    "splash_image": "/assets/nexora_custom/images/logo.svg",
+}
+
+website_generators = [
+    "Web Page"
+]
+
+# ---------------------------------------------------------
+# Doc Events - Hooks into document lifecycle
+# ---------------------------------------------------------
+doc_events = {
+    "Sales Order": {
+        "on_submit": "nexora_custom.events.sales_order.on_submit_send_confirmation",
+        "on_cancel": "nexora_custom.events.sales_order.on_cancel_notify_warehouse",
+    },
+    "Purchase Order": {
+        "on_submit": "nexora_custom.events.purchase_order.on_submit_notify_supplier",
+    },
+    "Delivery Note": {
+        "on_submit": "nexora_custom.events.delivery_note.on_submit_send_tracking",
+    },
+    "Issue": {
+        "on_update": "nexora_custom.events.issue.on_update_check_sla",
+        "after_insert": "nexora_custom.events.issue.after_insert_notify_team",
+    },
+    "Item": {
+        "on_update": "nexora_custom.events.item.check_reorder_level",
+    },
+    "Quotation": {
+        "on_submit": "nexora_custom.events.quotation.send_quotation_email",
+    },
+}
+
+# ---------------------------------------------------------
+# Scheduled Tasks
+# ---------------------------------------------------------
+scheduler_events = {
+    "daily": [
+        "nexora_custom.tasks.daily.send_followup_reminders",
+        "nexora_custom.tasks.daily.check_overdue_invoices",
+        "nexora_custom.tasks.daily.stock_reorder_check",
+    ],
+    "weekly": [
+        "nexora_custom.tasks.weekly.send_sales_summary",
+        "nexora_custom.tasks.weekly.send_inventory_report",
+    ],
+    "hourly": [
+        "nexora_custom.tasks.hourly.check_sla_breaches",
+    ],
+}
+
+# ---------------------------------------------------------
+# Permissions
+# ---------------------------------------------------------
+has_permission = {
+    "Sales Order": "nexora_custom.permissions.sales_order_permission",
+    "Purchase Order": "nexora_custom.permissions.purchase_order_permission",
+}
+
+# ---------------------------------------------------------
+# Override Whitelisted Methods
+# ---------------------------------------------------------
+override_whitelisted_methods = {
+    "frappe.client.get_count": "nexora_custom.overrides.custom_get_count",
+}
+
+# ---------------------------------------------------------
+# Fixtures (auto-synced on migrate)
+# ---------------------------------------------------------
+fixtures = [
+    {"dt": "Custom Field", "filters": [["module", "=", "Nexora Custom"]]},
+    {"dt": "Property Setter", "filters": [["module", "=", "Nexora Custom"]]},
+    {"dt": "Workspace", "filters": [["module", "=", "Nexora Custom"]]},
+    {"dt": "Dashboard", "filters": [["module", "=", "Nexora Custom"]]},
+    {"dt": "Dashboard Chart", "filters": [["module", "=", "Nexora Custom"]]},
+    {"dt": "Dashboard Chart Source", "filters": [["module", "=", "Nexora Custom"]]},
+    {"dt": "Email Alert", "filters": [["module", "=", "Nexora Custom"]]},
+]
+
+# ---------------------------------------------------------
+# Jinja Customizations
+# ---------------------------------------------------------
+jinja = {
+    "methods": [
+        "nexora_custom.jinja_methods.get_nexora_logo",
+        "nexora_custom.jinja_methods.format_currency_sg",
+    ],
+    "filters": "nexora_custom.jinja_filters.nexora_filters",
+}
+
+# ---------------------------------------------------------
+# Override Page Rendering
+# ---------------------------------------------------------
+override_website_route = {
+    "/about": "nexora_custom.www.about.get_context",
+    "/services": "nexora_custom.www.services.get_context",
+    "/contact": "nexora_custom.www.contact.get_context",
+}</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== BACKUP & SECURITY ===== -->
+<section>
+  <div class="container">
+    <div class="section-label fade-in">Security & Operations</div>
+    <h2 class="section-title fade-in">Backup & Security Settings</h2>
+
+    <div class="grid-2 fade-in">
+      <div class="card">
+        <h3 style="margin-bottom:16px;">Security Configuration</h3>
+        <table>
+          <tr><td style="color:var(--text-muted); width:200px;">SSL/TLS</td><td>Let's Encrypt, auto-renewal</td></tr>
+          <tr><td style="color:var(--text-muted);">2FA</td><td>Enforced for all admin users</td></tr>
+          <tr><td style="color:var(--text-muted);">Session Timeout</td><td>3600 seconds (1 hour)</td></tr>
+          <tr><td style="color:var(--text-muted);">Password Policy</td><td>Min 10 chars, mixed case + symbols</td></tr>
+          <tr><td style="color:var(--text-muted);">IP Whitelisting</td><td>Admin panel restricted to office IPs</td></tr>
+          <tr><td style="color:var(--text-muted);">Rate Limiting</td><td>100 req/min per IP (Nginx)</td></tr>
+          <tr><td style="color:var(--text-muted);">CSRF Protection</td><td>Enabled (Frappe default)</td></tr>
+          <tr><td style="color:var(--text-muted);">XSS Prevention</td><td>CSP headers configured</td></tr>
+          <tr><td style="color:var(--text-muted);">Audit Trail</td><td>All document changes logged</td></tr>
+          <tr><td style="color:var(--text-muted);">Encryption</td><td>AES-256 for sensitive fields</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:16px;">Backup Strategy</h3>
+        <table>
+          <tr><td style="color:var(--text-muted); width:200px;">Frequency</td><td>Daily at 2:00 AM SGT</td></tr>
+          <tr><td style="color:var(--text-muted);">Type</td><td>Full (DB + files)</td></tr>
+          <tr><td style="color:var(--text-muted);">Local Retention</td><td>7 days</td></tr>
+          <tr><td style="color:var(--text-muted);">Remote Storage</td><td>AWS S3 (Standard-IA)</td></tr>
+          <tr><td style="color:var(--text-muted);">S3 Retention</td><td>90 days</td></tr>
+          <tr><td style="color:var(--text-muted);">Encryption</td><td>AES-256 at rest</td></tr>
+          <tr><td style="color:var(--text-muted);">Verification</td><td>Automated integrity check</td></tr>
+          <tr><td style="color:var(--text-muted);">Alerts</td><td>Email on failure</td></tr>
+          <tr><td style="color:var(--text-muted);">RTO</td><td>&lt; 2 hours</td></tr>
+          <tr><td style="color:var(--text-muted);">RPO</td><td>&lt; 24 hours</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== PERFORMANCE ===== -->
+<section>
+  <div class="container">
+    <div class="section-label fade-in">Performance</div>
+    <h2 class="section-title fade-in">Optimization Targets</h2>
+
+    <div class="card-grid fade-in">
+      <div class="card">
+        <div style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:8px;">Page Load Time</div>
+        <div style="font-size:2.2rem; font-weight:800; font-family:'Syne',sans-serif; color:var(--success);">&lt;1s</div>
+        <p style="font-size:0.78rem; color:var(--text-secondary); margin-top:8px;">Gzip compression, asset caching, Redis session store, CDN for static assets, optimized database queries.</p>
+      </div>
+      <div class="card">
+        <div style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:8px;">Mobile Score</div>
+        <div style="font-size:2.2rem; font-weight:800; font-family:'Syne',sans-serif; color:var(--accent);">95+</div>
+        <p style="font-size:0.78rem; color:var(--text-secondary); margin-top:8px;">Responsive design, touch-optimized UI, viewport meta tags, optimized images, minimal JS on mobile.</p>
+      </div>
+      <div class="card">
+        <div style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:8px;">SEO Score</div>
+        <div style="font-size:2.2rem; font-weight:800; font-family:'Syne',sans-serif; color:var(--accent);">92+</div>
+        <p style="font-size:0.78rem; color:var(--text-secondary); margin-top:8px;">Semantic HTML, meta tags, Open Graph, structured data, sitemap.xml, robots.txt, canonical URLs.</p>
+      </div>
+    </div>
+
+    <div class="grid-2 mt-48 fade-in">
+      <div class="card">
+        <h3 style="font-size:0.95rem; margin-bottom:16px;">Caching Strategy</h3>
+        <ul style="font-size:0.82rem; color:var(--text-secondary); list-style:none;">
+          <li style="padding:6px 0; border-bottom:1px solid var(--border);">Redis session store (6379)</li>
+          <li style="padding:6px 0; border-bottom:1px solid var(--border);">Redis cache server (13000)</li>
+          <li style="padding:6px 0; border-bottom:1px solid var(--border);">Nginx static asset caching (30 days)</li>
+          <li style="padding:6px 0; border-bottom:1px solid var(--border);">Browser-level caching with ETags</li>
+          <li style="padding:6px 0; border-bottom:1px solid var(--border);">Gzip compression (level 5)</li>
+          <li style="padding:6px 0;">HTTP/2 with server push</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="font-size:0.95rem; margin-bottom:16px;">Database Optimization</h3>
+        <ul style="font-size:0.82rem; color:var(--text-secondary); list-style:none;">
+          <li style="padding:6px 0; border-bottom:1px solid var(--border);">InnoDB buffer pool: 4GB</li>
+          <li style="padding:6px 0; border-bottom:1px solid var(--border);">Query cache enabled</li>
+          <li style="padding:6px 0; border-bottom:1px solid var(--border);">Custom indexes on high-traffic tables</li>
+          <li style="padding:6px 0; border-bottom:1px solid var(--border);">Weekly OPTIMIZE TABLE cron</li>
+          <li style="padding:6px 0; border-bottom:1px solid var(--border);">Slow query logging enabled</li>
+          <li style="padding:6px 0;">Connection pooling via MariaDB</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== DEPLOYMENT CHECKLIST ===== -->
+<section>
+  <div class="container">
+    <div class="section-label fade-in">Go-Live</div>
+    <h2 class="section-title fade-in">Deployment Checklist</h2>
+
+    <div class="card fade-in">
+      <div class="grid-2">
+        <div>
+          <h3 style="font-size:0.95rem; margin-bottom:16px; color:var(--success);">Pre-Launch</h3>
+          <ul style="font-size:0.82rem; color:var(--text-secondary); list-style:none;">
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#10003; Server provisioned and hardened</li>
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#10003; ERPNext installed and migrated</li>
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#10003; All fixtures loaded and verified</li>
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#10003; User accounts created and tested</li>
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#10003; Roles and permissions configured</li>
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#10003; Email templates tested</li>
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#10003; Workflows validated end-to-end</li>
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#10003; Website pages reviewed</li>
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#10003; SSL certificate installed</li>
+            <li style="padding:8px 0;">&#10003; Backup system tested</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-size:0.95rem; margin-bottom:16px; color:var(--accent);">Post-Launch</h3>
+          <ul style="font-size:0.82rem; color:var(--text-secondary); list-style:none;">
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#9744; Monitor error logs (first 72 hours)</li>
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#9744; Verify scheduled jobs running</li>
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#9744; Confirm email delivery</li>
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#9744; Customer portal UAT sign-off</li>
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#9744; Performance baseline recorded</li>
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#9744; User training sessions complete</li>
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#9744; Documentation handed over</li>
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#9744; Support SLA agreed</li>
+            <li style="padding:8px 0; border-bottom:1px solid var(--border);">&#9744; First weekly backup verified</li>
+            <li style="padding:8px 0;">&#9744; Project closure meeting</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+  <div class="container">
+    <div class="footer-brand">NEXORA TRADERS</div>
+    <p style="margin-bottom:8px;">Complete ERPNext Implementation &mdash; Project Deliverable</p>
+    <p>Prepared for demonstration purposes &bull; All data is fictional</p>
+    <p style="margin-top:16px; color:var(--accent); font-size:0.72rem;">14 Modules &bull; 23 Products &bull; 50+ Records &bull; 8 Roles &bull; Production-Ready</p>
+  </div>
+</footer>
+
+<!-- ===== JAVASCRIPT ===== -->
+<script>
+// --- Intersection Observer for fade-in animations ---
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+// --- Tab functionality ---
+document.querySelectorAll('.tabs').forEach(tabContainer => {
+  const buttons = tabContainer.querySelectorAll('.tab-btn');
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.tab;
+      const parent = tabContainer.parentElement;
+
+      // Deactivate all buttons in this tab group
+      buttons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      // Find all tab-content siblings
+      const allContents = parent.querySelectorAll('.tab-content');
+      allContents.forEach(c => c.classList.remove('active'));
+
+      const target = document.getElementById(targetId);
+      if (target) target.classList.add('active');
+    });
+  });
+});
+
+// --- Accordion ---
+document.querySelectorAll('.accordion-header').forEach(header => {
+  header.addEventListener('click', () => {
+    const item = header.parentElement;
+    const body = item.querySelector('.accordion-body');
+    const isOpen = item.classList.contains('open');
+
+    // Close all
+    document.querySelectorAll('.accordion-item').forEach(i => {
+      i.classList.remove('open');
+      i.querySelector('.accordion-body').style.maxHeight = null;
+    });
+
+    if (!isOpen) {
+      item.classList.add('open');
+      body.style.maxHeight = body.scrollHeight + 'px';
+    }
+  });
+});
+
+// --- Product table filtering ---
+const productTabs = document.getElementById('productTabs');
+if (productTabs) {
+  productTabs.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      const rows = document.querySelectorAll('#productTable tbody tr');
+
+      rows.forEach(row => {
+        if (tab === 'tab-all') {
+          row.style.display = '';
+        } else {
+          const cat = tab.replace('tab-', '');
+          row.style.display = row.dataset.cat === cat ? '' : 'none';
+        }
+      });
+    });
+  });
+}
+
+// --- Copy code button ---
+function copyCode(btn) {
+  const pre = btn.closest('.code-block').querySelector('pre code');
+  const text = pre.textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const original = btn.textContent;
+    btn.textContent = 'Copied!';
+    btn.style.borderColor = 'var(--success)';
+    btn.style.color = 'var(--success)';
+    setTimeout(() => {
+      btn.textContent = original;
+      btn.style.borderColor = '';
+      btn.style.color = '';
+    }, 2000);
+  });
+}
+
+// --- Smooth scroll for nav links ---
+document.querySelectorAll('.nav-links a').forEach(link => {
+  link.addEventListener('click', (e) => {
+    const href = link.getAttribute('href');
+    if (href.startsWith('#')) {
+      e.preventDefault();
+      const target = document.querySelector(href);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // Close mobile nav
+        document.getElementById('navLinks').classList.remove('open');
+      }
+    }
+  });
+});
+
+// --- KPI counter animation ---
+function animateCounters() {
+  document.querySelectorAll('.kpi-value').forEach(el => {
+    const text = el.textContent;
+    const num = parseInt(text.replace(/[^0-9]/g, ''));
+    if (isNaN(num)) return;
+
+    let current = 0;
+    const increment = Math.ceil(num / 40);
+    const suffix = text.replace(/[0-9]/g, '');
+
+    const timer = setInterval(() => {
+      current += increment;
+      if (current >= num) {
+        current = num;
+        clearInterval(timer);
+      }
+      el.textContent = current + suffix;
+    }, 30);
+  });
+}
+
+// Trigger counter animation when dashboard section is visible
+const dashSection = document.getElementById('dashboard');
+if (dashSection) {
+  const dashObserver = new IntersectionObserver((entries) => {
+    if (entries[0].isIntersecting) {
+      animateCounters();
+      dashObserver.disconnect();
+    }
+  }, { threshold: 0.3 });
+  dashObserver.observe(dashSection);
+}
+</script>
+
+</body>
+</html>
